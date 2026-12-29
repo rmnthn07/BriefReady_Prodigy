@@ -1,0 +1,94 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html,
+body {
+  background: #dcdbd7;
+  color: #141414;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+::selection {
+  background: rgba(56, 189, 248, 0.28);
+  color: #f8fafc;
+}
+
+@keyframes brief-selection-pulse {
+  0% { outline-width: 1px; outline-offset: 1px; }
+  45% { outline-width: 3px; outline-offset: 2px; }
+  100% { outline-width: 2px; outline-offset: 1px; }
+}
+
+.brief-selection-pulse {
+  animation: brief-selection-pulse 600ms ease-out 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brief-selection-pulse { animation: none !important; }
+}
+
+/* Login card glass & CTA */
+.glass {
+  backdrop-filter: blur(18px) saturate(1.35);
+  -webkit-backdrop-filter: blur(18px) saturate(1.35);
+  background: linear-gradient(
+    135deg,
+    rgba(22, 41, 68, 0.56) 0%,
+    rgba(8, 16, 30, 0.72) 55%,
+    rgba(10, 24, 44, 0.62) 100%
+  );
+}
+
+.btn-primary {
+  background: linear-gradient(180deg, #5cc8ff 0%, #28a3f0 100%);
+  color: #041c30;
+  box-shadow:
+    0 10px 24px -6px rgba(14, 165, 233, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.42);
+}
+
+/* Everything that GSAP reveals starts hidden (no flash before JS runs). */
+[data-r],
+[data-s] {
+  opacity: 0;
+}
+
+/* Intro background: deep slate-blue radial glow */
+.bg-intro {
+  background: radial-gradient(
+    circle at 50% 50%,
+    #24456b 0%,
+    #193250 22%,
+    #11233b 48%,
+    #0a1526 78%
+  );
+}
+
+.stripe-bar {
+  background: repeating-linear-gradient(
+    135deg,
+    #24527a 0 4px,
+    #356a99 4px 8px
+  );
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+}
+::-webkit-scrollbar-thumb {
+  background: #c9c8c3;
+  border-radius: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-r],
+  [data-s] {
+    opacity: 1;
+  }
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
