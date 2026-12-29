@@ -1,0 +1,11 @@
+node_modules
+.next
+.vercel
+next-env.d.ts
+.env
+.env.*
+.env.local
+!.env.example
+.impeccable/config.local.json
+cache.db
+*.tsbuildinfo
