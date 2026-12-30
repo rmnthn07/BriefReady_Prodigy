@@ -642,3 +642,24 @@ Additive update to `001_init.sql` (applied via `supabase/migrations/002_portal_r
   - `share_draft(p_version_id, p_builder_id, p_note_to_client)` — moves a `draft` to `'shared'`, sets `shared_at`, and logs `'draft_shared'`.
   - `builder_approve(p_version_id, p_builder_id)` — records builder approval in `version_approvals`, moves a `draft` or `shared` version to `'awaiting_client'`, and logs `'builder_approved'`.
 - **Dashboard view (`builder_dashboard_projects`):** `awaiting_client_answers` now counts `question_rounds` with `status = 'sent'`, and `shared_draft_count` counts `final_briefs` with `status = 'shared'`.
+
+---
+
+## 15. Anonymous per-browser workspaces (`012_anonymous_workspaces.sql`)
+
+Additive migration replacing account login with anonymous, per-browser workspaces while preserving all existing tables, users, projects, RLS, triggers, atomic RPCs, and append-only logs:
+
+- **`builders.workspace_token_hash`:** Nullable `text` column with partial unique index `builders_workspace_token_hash_uq` (`where workspace_token_hash is not null`). Stores only the lowercase hex SHA-256 hash of the browser's 256-bit `briefready_workspace` cookie token (never the raw token).
+- **`get_or_create_workspace_builder(p_token_hash text)`:** Atomic, concurrency-safe RPC (`ON CONFLICT (workspace_token_hash) WHERE workspace_token_hash IS NOT NULL DO NOTHING`, then re-select). Called lazily on first project creation (or first client creation), never on passive page reads. Missing or unknown cookies resolve to an empty workspace.
+- **`builder_approve(p_version_id uuid, p_builder_id uuid, p_approver_name text)`:** Overload that stores the builder's typed name in `version_approvals.approver_name` at approval time instead of relying on an account email/profile. The existing 2-arg `builder_approve(uuid, uuid)` remains intact.
+- **Rate limits (`011_rate_limits.sql`):** Reused for DB-backed per-workspace and per-IP limits on project creation (`POST /api/projects`) and AI routes (`analyse`, `questions/generate`, `reconcile`, `finalise-wording`).
+
+### Obsolete auth objects (retained for later cleanup, not dropped)
+
+| Object | Type | Notes |
+|---|---|---|
+| `builder_sessions` | Table | No longer read or written; replaced by `builders.workspace_token_hash`. |
+| `builder_sessions_builder_idx` | Index | Index on `builder_sessions`. |
+| `builders.email` | Column | Retained for legacy rows; anonymous workspaces insert `ws-<sha256>@workspace.briefready.local`. |
+| `builders.password_hash` | Column | Retained for legacy rows; anonymous workspaces insert `'!workspace'`. |
+| `builders.last_login_at` | Column | No longer updated. |

@@ -40,7 +40,7 @@ function getInitials(builder: CurrentBuilder): string {
   if (parts.length === 1) {
     return parts[0].slice(0, 2).toUpperCase();
   }
-  return builder.email.slice(0, 2).toUpperCase();
+  return "WS";
 }
 
 function SidebarTooltip({ label }: { label: string }) {
@@ -256,7 +256,7 @@ export default function Sidebar({
           <div className="flex items-center">
             <span className="grid h-9 w-11 shrink-0 place-items-center">
               <span
-                title={`${builder.display_name} (${builder.email})`}
+                title={builder.display_name}
                 className="grid h-9 w-9 place-items-center rounded-full bg-gradient-to-br from-[#c98b62] to-[#6a4a3a] text-[11px] font-semibold text-white"
               >
                 {getInitials(builder)}
@@ -268,7 +268,7 @@ export default function Sidebar({
                 isCollapsed ? "max-w-0 opacity-0" : "max-w-[140px] opacity-100"
               )}
             >
-              {builder.display_name || builder.email}
+              {builder.display_name || "My Workspace"}
             </span>
           </div>
         </div>

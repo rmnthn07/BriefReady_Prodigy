@@ -1,7 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { getAuthenticatedBuilder } from '@/lib/auth/session';
+import {
+  getAuthenticatedBuilder,
+  getOrCreateWorkspaceBuilder,
+  getWorkspaceTokenHash,
+} from '@/lib/auth/session';
 import { parseJsonBody, safeLogError } from '@/lib/security/http';
+import { checkRateLimit, getClientIp } from '@/lib/security/rateLimit';
 import {
   createClient,
   createProject,
@@ -20,7 +25,7 @@ export async function GET(request: NextRequest) {
   try {
     const builder = await getAuthenticatedBuilder();
     if (!builder) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ projects: [] });
     }
 
     const status = request.nextUrl.searchParams.get('status')?.trim();
@@ -73,9 +78,42 @@ const CreateProjectSchema = z
 
 export async function POST(request: NextRequest) {
   try {
-    const builder = await getAuthenticatedBuilder();
+    const tokenHash = await getWorkspaceTokenHash();
+    if (!tokenHash) {
+      return NextResponse.json(
+        { error: 'Workspace cookie is missing.' },
+        { status: 400 }
+      );
+    }
+
+    const clientIp = getClientIp(request);
+    const [wsAllowed, ipAllowed] = await Promise.all([
+      checkRateLimit({
+        scope: 'project_create:ws',
+        identifier: tokenHash,
+        maxRequests: 20,
+        windowSeconds: 3600,
+      }),
+      checkRateLimit({
+        scope: 'project_create:ip',
+        identifier: clientIp,
+        maxRequests: 20,
+        windowSeconds: 3600,
+      }),
+    ]);
+    if (!wsAllowed || !ipAllowed) {
+      return NextResponse.json(
+        { error: 'Too many projects created recently. Please try again later.' },
+        { status: 429 }
+      );
+    }
+
+    const builder = await getOrCreateWorkspaceBuilder();
     if (!builder) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json(
+        { error: 'Workspace cookie is missing.' },
+        { status: 400 }
+      );
     }
 
     const bodyResult = await parseJsonBody(request, CreateProjectSchema, {

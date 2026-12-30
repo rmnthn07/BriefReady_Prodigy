@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-const DEVICE_COOKIE_NAME = 'briefready_device';
-const DEVICE_HEADER_NAME = 'x-briefready-device';
-const DEVICE_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const WORKSPACE_COOKIE_NAME = 'briefready_workspace';
+const WORKSPACE_HASH_HEADER = 'x-briefready-workspace-hash';
+const WORKSPACE_COOKIE_MAX_AGE = 60 * 60 * 24 * 400; // 400 days (browser max)
+const WORKSPACE_TOKEN_RE = /^[A-Za-z0-9_-]{43}$/; // 256-bit base64url
 
 function isStateChangingMethod(method: string): boolean {
   return method === 'POST' || method === 'PUT' || method === 'PATCH' || method === 'DELETE';
@@ -33,51 +33,29 @@ function isAllowedOrigin(request: NextRequest): boolean {
   return expectedOrigins.has(origin);
 }
 
-async function signValueEdge(value: string): Promise<string | null> {
-  const secret = process.env.SESSION_SECRET;
-  if (!secret || secret.length < 32) return null;
-
-  const encoder = new TextEncoder();
-  const key = await crypto.subtle.importKey(
-    'raw',
-    encoder.encode(secret),
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['sign']
-  );
-  const mac = await crypto.subtle.sign('HMAC', key, encoder.encode(value));
-  const sig = btoa(String.fromCharCode(...new Uint8Array(mac)))
-    .replace(/\+/g, '-')
-    .replace(/\//g, '_')
-    .replace(/=+$/, '');
-  return `${value}.${sig}`;
+function generateWorkspaceToken(): string {
+  const bytes = new Uint8Array(32); // 256 bits
+  crypto.getRandomValues(bytes);
+  let binary = '';
+  for (let i = 0; i < bytes.length; i++) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
-async function verifySignedValueEdge(cookieValue: string): Promise<string | null> {
-  const dotIdx = cookieValue.indexOf('.');
-  if (dotIdx <= 0) return null;
-  const value = cookieValue.slice(0, dotIdx);
-  const sig = cookieValue.slice(dotIdx + 1);
-  if (!value || !sig) return null;
-
-  const expected = await signValueEdge(value);
-  if (!expected) return null;
-  const expectedSig = expected.slice(expected.indexOf('.') + 1);
-  if (sig.length !== expectedSig.length) return null;
-
-  let diff = 0;
-  for (let i = 0; i < sig.length; i++) {
-    diff |= sig.charCodeAt(i) ^ expectedSig.charCodeAt(i);
+async function sha256Hex(value: string): Promise<string> {
+  const data = new TextEncoder().encode(value);
+  const digest = await crypto.subtle.digest('SHA-256', data);
+  const bytes = new Uint8Array(digest);
+  let hex = '';
+  for (let i = 0; i < bytes.length; i++) {
+    hex += bytes[i].toString(16).padStart(2, '0');
   }
-  return diff === 0 ? value : null;
+  return hex;
 }
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
-
-  if (pathname === '/login') {
-    return NextResponse.redirect(new URL('/', request.url));
-  }
 
   if (pathname.startsWith('/api/') && isStateChangingMethod(request.method)) {
     if (!isAllowedOrigin(request)) {
@@ -91,53 +69,39 @@ export async function middleware(request: NextRequest) {
   const isPublicClientRoute =
     pathname.startsWith('/c/') || pathname.startsWith('/api/public/');
 
+  const requestHeaders = new Headers(request.headers);
+  // Never trust a client-supplied workspace hash header
+  requestHeaders.delete(WORKSPACE_HASH_HEADER);
+
   if (isPublicClientRoute) {
-    const res = NextResponse.next();
+    const res = NextResponse.next({
+      request: { headers: requestHeaders },
+    });
     if (!pathname.startsWith('/api/')) {
       res.headers.set('X-Robots-Tag', 'noindex, nofollow');
     }
     return res;
   }
 
-  let deviceToken = request.cookies.get(DEVICE_COOKIE_NAME)?.value ?? null;
-  let shouldSetCookie = false;
+  const existingToken = request.cookies.get(WORKSPACE_COOKIE_NAME)?.value ?? null;
+  const hasValidToken = Boolean(existingToken && WORKSPACE_TOKEN_RE.test(existingToken));
+  const workspaceToken = hasValidToken ? existingToken! : generateWorkspaceToken();
+  const tokenHash = await sha256Hex(workspaceToken);
 
-  if (deviceToken) {
-    const verifiedId = await verifySignedValueEdge(deviceToken);
-    if (!verifiedId || !UUID_RE.test(verifiedId)) {
-      deviceToken = null;
-    }
-  }
-
-  if (!deviceToken) {
-    const newDeviceId = crypto.randomUUID();
-    const signed = await signValueEdge(newDeviceId);
-    if (signed) {
-      deviceToken = signed;
-      shouldSetCookie = true;
-    }
-  }
-
-  const requestHeaders = new Headers(request.headers);
-  if (deviceToken) {
-    requestHeaders.set(DEVICE_HEADER_NAME, deviceToken);
-  } else {
-    requestHeaders.delete(DEVICE_HEADER_NAME);
-  }
+  requestHeaders.set(WORKSPACE_HASH_HEADER, tokenHash);
 
   const res = NextResponse.next({
     request: { headers: requestHeaders },
   });
 
-  if (shouldSetCookie && deviceToken) {
-    res.cookies.set(DEVICE_COOKIE_NAME, deviceToken, {
-      httpOnly: true,
-      sameSite: 'lax',
-      secure: process.env.NODE_ENV === 'production',
-      path: '/',
-      maxAge: DEVICE_COOKIE_MAX_AGE,
-    });
-  }
+  // Set on first visit and refresh lifetime on use
+  res.cookies.set(WORKSPACE_COOKIE_NAME, workspaceToken, {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    path: '/',
+    maxAge: WORKSPACE_COOKIE_MAX_AGE,
+  });
 
   if (!pathname.startsWith('/api/')) {
     res.headers.set('X-Robots-Tag', 'noindex, nofollow');

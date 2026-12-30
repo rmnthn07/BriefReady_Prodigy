@@ -14,11 +14,35 @@ export default async function DashboardPage() {
     null;
   let error: string | null = null;
 
-  try {
-    stats = await getDashboardOverviewStats(builder.id);
-  } catch (err) {
-    console.error("DashboardPage load error:", err);
-    error = "Unable to load dashboard overview right now.";
+  if (builder.id) {
+    try {
+      stats = await getDashboardOverviewStats(builder.id);
+    } catch (err) {
+      console.error("DashboardPage load error:", err);
+      error = "Unable to load dashboard overview right now.";
+    }
+  } else {
+    stats = {
+      activeProjectsCount: 0,
+      thisMonthCreatedCount: 0,
+      lastMonthCreatedCount: 0,
+      awaitingClientCount: 0,
+      needsActionCount: 0,
+      stageCounts: {
+        draft: 0,
+        clarifying: 0,
+        reconciling: 0,
+        updated: 0,
+        finalised: 0,
+      },
+      requirementCounts: {
+        confirmed: 0,
+        unclear: 0,
+        missing: 0,
+      },
+      recentEvents: [],
+      attentionProjects: [],
+    };
   }
 
   return <OverviewView stats={stats} error={error} />;

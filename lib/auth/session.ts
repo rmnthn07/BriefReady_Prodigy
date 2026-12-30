@@ -1,174 +1,107 @@
 import 'server-only';
-import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHash } from 'node:crypto';
 import { cookies, headers } from 'next/headers';
-import type { NextResponse } from 'next/server';
-import { getEnv } from '@/lib/env';
 import {
-  createBuilderSession,
-  getActiveSessionWithBuilder,
-  getOrCreateDeviceBuilder,
-  revokeBuilderSession,
-  touchBuilderLastLogin,
+  getBuilderByWorkspaceTokenHash,
+  getOrCreateBuilderByWorkspaceTokenHash,
   type PublicBuilder,
 } from '@/lib/db';
 
-export const SESSION_COOKIE_NAME = 'briefready_session';
-export const DEVICE_COOKIE_NAME = 'briefready_device';
-export const DEVICE_HEADER_NAME = 'x-briefready-device';
-export const OAUTH_SENTINEL_HASH = '!oauth:google';
-const FALLBACK_DEVICE_ID = '00000000-0000-4000-8000-000000000001';
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const WORKSPACE_COOKIE_NAME = 'briefready_workspace';
+export const WORKSPACE_HASH_HEADER = 'x-briefready-workspace-hash';
+const WORKSPACE_TOKEN_RE = /^[A-Za-z0-9_-]{43}$/; // 256-bit base64url
+const SHA256_HEX_RE = /^[0-9a-f]{64}$/;
 
-const DEFAULT_TTL_DAYS = 7;
-const REMEMBER_TTL_DAYS = 30;
-
-export function hashSessionToken(token: string): string {
+export function hashWorkspaceToken(token: string): string {
   return createHash('sha256').update(token).digest('hex');
 }
 
-export function signSessionToken(token: string): string {
-  const secret = getEnv().SESSION_SECRET;
-  const sig = createHmac('sha256', secret).update(token).digest('base64url');
-  return `${token}.${sig}`;
-}
-
-export function verifySignedSessionCookie(cookieValue: string): string | null {
-  const dotIdx = cookieValue.indexOf('.');
-  if (dotIdx <= 0) return null;
-  const token = cookieValue.slice(0, dotIdx);
-  const sig = cookieValue.slice(dotIdx + 1);
-  if (!token || !sig) return null;
-
-  const secret = getEnv().SESSION_SECRET;
-  const expectedSig = createHmac('sha256', secret).update(token).digest('base64url');
-  const sigBuf = Buffer.from(sig);
-  const expectedBuf = Buffer.from(expectedSig);
-  if (sigBuf.length !== expectedBuf.length) return null;
-  if (!timingSafeEqual(sigBuf, expectedBuf)) return null;
-  return token;
-}
-
-export function generateSessionToken(): { token: string; signedToken: string; tokenHash: string } {
-  const token = randomBytes(32).toString('base64url');
-  return {
-    token,
-    signedToken: signSessionToken(token),
-    tokenHash: hashSessionToken(token),
-  };
-}
+export type CurrentBuilder = {
+  id: string | null;
+  display_name: string;
+  notifications_seen_at: string | null;
+};
 
 /**
- * Creates a persisted builder_sessions row and updates last_login_at.
+ * Resolves only the SHA-256 hash of the current browser's workspace cookie token.
+ * Never returns the raw token and never falls back to a shared identifier.
  */
-export async function issueBuilderSession(
-  builderId: string,
-  options?: { rememberMe?: boolean; userAgent?: string | null }
-): Promise<{ token: string; expiresAt: Date }> {
-  const { signedToken, tokenHash } = generateSessionToken();
-  const ttlDays = options?.rememberMe ? REMEMBER_TTL_DAYS : DEFAULT_TTL_DAYS;
-  const expiresAt = new Date(Date.now() + ttlDays * 24 * 60 * 60 * 1000);
+export async function getWorkspaceTokenHash(): Promise<string | null> {
+  const [headerStore, cookieStore] = await Promise.all([headers(), cookies()]);
 
-  await createBuilderSession({
-    builderId,
-    tokenHash,
-    expiresAt,
-    userAgent: options?.userAgent ?? null,
-  });
-
-  await touchBuilderLastLogin(builderId);
-
-  return { token: signedToken, expiresAt };
-}
-
-export function setSessionCookie(
-  response: NextResponse,
-  token: string,
-  expiresAt?: Date
-): void {
-  response.cookies.set(SESSION_COOKIE_NAME, token, {
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
-    path: '/',
-    ...(expiresAt ? { expires: expiresAt } : {}),
-  });
-}
-
-export function clearSessionCookie(response: NextResponse): void {
-  response.cookies.set(SESSION_COOKIE_NAME, '', {
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
-    path: '/',
-    maxAge: 0,
-  });
-}
-
-export type CurrentBuilder = Pick<
-  PublicBuilder,
-  'id' | 'display_name' | 'email' | 'notifications_seen_at'
->;
-
-async function resolveDeviceId(): Promise<string> {
-  const [cookieStore, headerStore] = await Promise.all([cookies(), headers()]);
-
-  const signedDevice =
-    cookieStore.get(DEVICE_COOKIE_NAME)?.value ??
-    headerStore.get(DEVICE_HEADER_NAME) ??
-    undefined;
-
-  if (signedDevice) {
-    const deviceId = verifySignedSessionCookie(signedDevice);
-    if (deviceId && UUID_RE.test(deviceId)) {
-      return deviceId;
-    }
+  const headerHash = headerStore.get(WORKSPACE_HASH_HEADER)?.trim().toLowerCase();
+  if (headerHash && SHA256_HEX_RE.test(headerHash)) {
+    return headerHash;
   }
 
-  return FALLBACK_DEVICE_ID;
+  const rawCookie = cookieStore.get(WORKSPACE_COOKIE_NAME)?.value;
+  if (rawCookie && WORKSPACE_TOKEN_RE.test(rawCookie)) {
+    return hashWorkspaceToken(rawCookie);
+  }
+
+  return null;
 }
 
 /**
- * Returns the active builder for the current device, falling back to a local
- * descriptor if the database is temporarily unreachable.
+ * Read-only lookup for Server Components / layouts.
+ * Returns an empty workspace descriptor (id: null) if the cookie is missing,
+ * unknown, or has not yet created a project. Never creates a builder row.
  */
 export async function getCurrentBuilder(): Promise<CurrentBuilder> {
-  const deviceId = await resolveDeviceId();
+  const tokenHash = await getWorkspaceTokenHash();
+  if (!tokenHash) {
+    return {
+      id: null,
+      display_name: 'My Workspace',
+      notifications_seen_at: null,
+    };
+  }
 
   try {
-    const builder = await getOrCreateDeviceBuilder(deviceId);
+    const builder = await getBuilderByWorkspaceTokenHash(tokenHash);
+    if (!builder) {
+      return {
+        id: null,
+        display_name: 'My Workspace',
+        notifications_seen_at: null,
+      };
+    }
+
     return {
       id: builder.id,
-      display_name: builder.display_name,
-      email: builder.email,
+      display_name: builder.display_name || 'My Workspace',
       notifications_seen_at: builder.notifications_seen_at ?? null,
     };
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
-    console.warn(`[getCurrentBuilder] Database unreachable, using local device fallback: ${msg}`);
+    console.warn(`[getCurrentBuilder] Database unreachable: ${msg}`);
     return {
-      id: deviceId,
+      id: null,
       display_name: 'My Workspace',
-      email: `device-${deviceId}@briefready.local`,
       notifications_seen_at: null,
     };
   }
 }
 
-export async function getAuthenticatedBuilder(): Promise<PublicBuilder> {
-  const deviceId = await resolveDeviceId();
-  return getOrCreateDeviceBuilder(deviceId);
+/**
+ * Read-only workspace lookup for API routes.
+ * Returns null if the workspace cookie is missing, invalid, or has no DB row yet.
+ * Never creates a row and never falls back to another workspace.
+ */
+export async function getAuthenticatedBuilder(): Promise<PublicBuilder | null> {
+  const tokenHash = await getWorkspaceTokenHash();
+  if (!tokenHash) return null;
+
+  return getBuilderByWorkspaceTokenHash(tokenHash);
 }
 
 /**
- * Revokes the current session in the database if a session cookie is present.
+ * Concurrency-safe lazy creation of the workspace's builders row.
+ * Call only on first project creation (or first client creation).
  */
-export async function revokeCurrentSession(): Promise<void> {
-  const cookieStore = await cookies();
-  const raw = cookieStore.get(SESSION_COOKIE_NAME)?.value;
-  if (!raw) return;
+export async function getOrCreateWorkspaceBuilder(): Promise<PublicBuilder | null> {
+  const tokenHash = await getWorkspaceTokenHash();
+  if (!tokenHash) return null;
 
-  const token = verifySignedSessionCookie(raw);
-  if (!token) return;
-
-  await revokeBuilderSession(hashSessionToken(token));
+  return getOrCreateBuilderByWorkspaceTokenHash(tokenHash);
 }

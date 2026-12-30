@@ -14,7 +14,7 @@ export async function GET(request: NextRequest) {
   try {
     const builder = await getAuthenticatedBuilder();
     if (!builder) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ projects: [], clients: [] });
     }
 
     const parsed = SearchQuerySchema.safeParse({

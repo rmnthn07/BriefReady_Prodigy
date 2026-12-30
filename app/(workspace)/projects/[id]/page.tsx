@@ -22,7 +22,7 @@ export default async function ProjectWorkspacePage({
   const builder = await getCurrentBuilder();
   const [{ id }, sp] = await Promise.all([params, searchParams]);
 
-  if (!UUID_RE.test(id)) {
+  if (!UUID_RE.test(id) || !builder.id) {
     notFound();
   }
 

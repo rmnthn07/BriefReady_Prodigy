@@ -13,11 +13,13 @@ export default async function ApprovalsPage() {
   let items: Awaited<ReturnType<typeof listDashboardApprovals>> = [];
   let error: string | null = null;
 
-  try {
-    items = await listDashboardApprovals(builder.id);
-  } catch (err) {
-    console.error("ApprovalsPage load error:", err);
-    error = "Unable to load approvals right now.";
+  if (builder.id) {
+    try {
+      items = await listDashboardApprovals(builder.id);
+    } catch (err) {
+      console.error("ApprovalsPage load error:", err);
+      error = "Unable to load approvals right now.";
+    }
   }
 
   return <ApprovalsView items={items} error={error} />;

@@ -19,14 +19,16 @@ export default async function ProjectsPage({
   let clients: Awaited<ReturnType<typeof listDashboardClients>> = [];
   let initialError: string | null = null;
 
-  try {
-    [initialProjects, clients] = await Promise.all([
-      listDashboardProjects(builder.id),
-      listDashboardClients(builder.id, { includeArchived: false }),
-    ]);
-  } catch (err) {
-    console.error("ProjectsPage load error:", err);
-    initialError = "Unable to load projects right now.";
+  if (builder.id) {
+    try {
+      [initialProjects, clients] = await Promise.all([
+        listDashboardProjects(builder.id),
+        listDashboardClients(builder.id, { includeArchived: false }),
+      ]);
+    } catch (err) {
+      console.error("ProjectsPage load error:", err);
+      initialError = "Unable to load projects right now.";
+    }
   }
 
   return (

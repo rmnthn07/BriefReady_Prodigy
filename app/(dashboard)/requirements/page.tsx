@@ -15,14 +15,16 @@ export default async function RequirementsPage() {
   let recentProjects: Awaited<ReturnType<typeof listDashboardProjects>> = [];
   let error: string | null = null;
 
-  try {
-    [requirements, recentProjects] = await Promise.all([
-      listDashboardRequirements(builder.id),
-      listDashboardProjects(builder.id),
-    ]);
-  } catch (err) {
-    console.error("RequirementsPage load error:", err);
-    error = "Unable to load requirements right now.";
+  if (builder.id) {
+    try {
+      [requirements, recentProjects] = await Promise.all([
+        listDashboardRequirements(builder.id),
+        listDashboardProjects(builder.id),
+      ]);
+    } catch (err) {
+      console.error("RequirementsPage load error:", err);
+      error = "Unable to load requirements right now.";
+    }
   }
 
   return (

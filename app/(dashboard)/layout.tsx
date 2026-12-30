@@ -14,10 +14,12 @@ export default async function DashboardLayout({
   children: React.ReactNode;
 }) {
   const builder = await getCurrentBuilder();
-  const [approvalsCount, notifications] = await Promise.all([
-    getApprovalsAttentionCount(builder.id).catch(() => 0),
-    getNotificationFeed(builder.id).catch(() => ({ items: [], unreadCount: 0 })),
-  ]);
+  const [approvalsCount, notifications] = builder.id
+    ? await Promise.all([
+        getApprovalsAttentionCount(builder.id).catch(() => 0),
+        getNotificationFeed(builder.id).catch(() => ({ items: [], unreadCount: 0 })),
+      ])
+    : [0, { items: [], unreadCount: 0 }];
 
   return (
     <AppShell

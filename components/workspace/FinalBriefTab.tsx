@@ -89,6 +89,8 @@ export function FinalBriefTab({
   const [showShareNote, setShowShareNote] = useState(false);
   const [noteToClient, setNoteToClient] = useState('');
   const [approving, setApproving] = useState(false);
+  const [showApproveForm, setShowApproveForm] = useState(false);
+  const [approverName, setApproverName] = useState('');
   const [reopening, setReopening] = useState(false);
   const [confirmReopen, setConfirmReopen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
@@ -117,6 +119,7 @@ export function FinalBriefTab({
       setDraftContent(structuredClone(selectedBrief.content));
       setEditDirty(false);
       setShowShareNote(false);
+      setShowApproveForm(false);
       setConfirmReopen(false);
       setExportOpen(false);
     } else {
@@ -266,6 +269,11 @@ export function FinalBriefTab({
 
   async function handleBuilderApprove() {
     if (!selectedBrief || approveBlockReason) return;
+    const trimmedName = approverName.trim();
+    if (!trimmedName) {
+      setError('Please enter your name to approve this brief.');
+      return;
+    }
     setApproving(true);
     setError(null);
     try {
@@ -273,6 +281,8 @@ export function FinalBriefTab({
         `/api/projects/${projectId}/final/${selectedBrief.id}/approve`,
         {
           method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ approverName: trimmedName }),
         }
       );
       const data = (await res.json()) as {
@@ -285,6 +295,8 @@ export function FinalBriefTab({
       setBriefs((prev) =>
         prev.map((b) => (b.id === data.brief!.id ? data.brief! : b))
       );
+      setShowApproveForm(false);
+      setApproverName('');
       router.refresh();
     } catch (err) {
       setError(
@@ -547,13 +559,47 @@ export function FinalBriefTab({
                 <button
                   type="button"
                   disabled={approving || Boolean(approveBlockReason)}
-                  onClick={() => void handleBuilderApprove()}
+                  onClick={() => setShowApproveForm((s) => !s)}
                   className="inline-flex items-center gap-1.5 rounded-full bg-ink px-4 py-2 text-[12px] font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <Check className="h-3.5 w-3.5" />
                   <span>{approving ? 'Approving…' : 'Approve and send'}</span>
                 </button>
               </div>
+              {showApproveForm && !approveBlockReason && (
+                <div className="space-y-2.5 rounded-2xl border border-line bg-white p-3.5">
+                  <label className="block text-[12px] font-medium text-ink">
+                    Your name (recorded on this approval)
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    maxLength={120}
+                    value={approverName}
+                    onChange={(e) => setApproverName(e.target.value)}
+                    placeholder="e.g., Alex Rivera"
+                    className="w-full rounded-xl border border-line bg-tray/40 px-3 py-2 text-[12px] text-ink outline-none focus:border-ink"
+                  />
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={approving || !approverName.trim()}
+                      onClick={() => void handleBuilderApprove()}
+                      className="rounded-full bg-ink px-4 py-1.5 text-[12px] font-semibold text-white disabled:opacity-50"
+                    >
+                      {approving ? 'Approving…' : 'Confirm approval'}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={approving}
+                      onClick={() => setShowApproveForm(false)}
+                      className="rounded-full border border-line bg-white px-3.5 py-1.5 text-[12px] font-medium text-ink"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              )}
               {approveBlockReason && (
                 <p className="text-[12px] text-[#796331]">
                   {approveBlockReason}

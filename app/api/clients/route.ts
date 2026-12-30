@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { getAuthenticatedBuilder } from '@/lib/auth/session';
+import {
+  getAuthenticatedBuilder,
+  getOrCreateWorkspaceBuilder,
+} from '@/lib/auth/session';
 import { createClient, DbError, listBuilderClients } from '@/lib/db';
 import { parseJsonBody, safeLogError } from '@/lib/security/http';
 
@@ -20,7 +23,7 @@ export async function GET(request: NextRequest) {
   try {
     const builder = await getAuthenticatedBuilder();
     if (!builder) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ clients: [] });
     }
 
     const includeArchived =
@@ -52,9 +55,12 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    const builder = await getAuthenticatedBuilder();
+    const builder = await getOrCreateWorkspaceBuilder();
     if (!builder) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json(
+        { error: 'Workspace cookie is missing.' },
+        { status: 400 }
+      );
     }
 
     const bodyResult = await parseJsonBody(request, CreateClientSchema, {

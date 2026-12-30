@@ -1,26 +1,40 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
 import { getAuthenticatedBuilder } from '@/lib/auth/session';
 import { getSupabaseAdmin, getWorkspaceProjectBundle } from '@/lib/db';
+import { parseJsonBody, safeLogError } from '@/lib/security/http';
 
 export const runtime = 'nodejs';
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+const ApproveBodySchema = z
+  .object({
+    approverName: z.string().trim().min(1, 'Your name is required.').max(120),
+  })
+  .strict();
+
 export async function POST(
-  _request: NextRequest,
+  request: NextRequest,
   context: { params: Promise<{ id: string; vid: string }> }
 ) {
   try {
     const builder = await getAuthenticatedBuilder();
     if (!builder) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: 'Project not found.' }, { status: 404 });
     }
 
     const { id, vid } = await context.params;
     if (!UUID_RE.test(id) || !UUID_RE.test(vid)) {
       return NextResponse.json({ error: 'Not found.' }, { status: 404 });
     }
+
+    const bodyResult = await parseJsonBody(request, ApproveBodySchema, {
+      maxBytes: 8 * 1024,
+      invalidMessage: 'Please enter your name to approve this brief.',
+    });
+    if (!bodyResult.ok) return bodyResult.response;
 
     const bundle = await getWorkspaceProjectBundle(id, builder.id);
     if (!bundle) {
@@ -62,6 +76,7 @@ export async function POST(
     const rpcRes = await db.rpc('builder_approve', {
       p_version_id: vid,
       p_builder_id: builder.id,
+      p_approver_name: bodyResult.data.approverName,
     });
 
     if (rpcRes.error) {
@@ -76,7 +91,7 @@ export async function POST(
 
     return NextResponse.json({ brief: rpcRes.data });
   } catch (error) {
-    console.error('POST /api/projects/[id]/final/[vid]/approve error:', error);
+    safeLogError('POST /api/projects/[id]/final/[vid]/approve', error);
     return NextResponse.json(
       { error: 'Unable to approve this brief version.' },
       { status: 500 }

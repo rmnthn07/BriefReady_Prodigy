@@ -8,7 +8,7 @@ export async function POST() {
   try {
     const builder = await getAuthenticatedBuilder();
     if (!builder) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ ok: true });
     }
 
     await markBuilderNotificationsSeen(builder.id);

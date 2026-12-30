@@ -112,7 +112,7 @@ export default function Header({
     active === "dashboard"
       ? {
           title: `Hello, ${builder.display_name}!`,
-          sub: `${builder.email} · Explore your projects and client activity`,
+          sub: "Private browser workspace · Explore your projects and client activity",
         }
       : PAGE_META[active];
 

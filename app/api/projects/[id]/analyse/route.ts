@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAuthenticatedBuilder } from '@/lib/auth/session';
+import { checkRateLimit, getClientIp } from '@/lib/security/rateLimit';
 import {
   getSupabaseAdmin,
   getWorkspaceProjectBundle,
@@ -21,13 +22,35 @@ const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function POST(
-  _request: NextRequest,
+  request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
   try {
     const builder = await getAuthenticatedBuilder();
     if (!builder) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: 'Project not found.' }, { status: 404 });
+    }
+
+    const clientIp = getClientIp(request);
+    const [wsAllowed, ipAllowed] = await Promise.all([
+      checkRateLimit({
+        scope: 'ai:ws',
+        identifier: builder.id,
+        maxRequests: 15,
+        windowSeconds: 3600,
+      }),
+      checkRateLimit({
+        scope: 'ai:ip',
+        identifier: clientIp,
+        maxRequests: 30,
+        windowSeconds: 3600,
+      }),
+    ]);
+    if (!wsAllowed || !ipAllowed) {
+      return NextResponse.json(
+        { error: 'Too many AI requests recently. Please wait and try again.' },
+        { status: 429 }
+      );
     }
 
     const { id } = await context.params;

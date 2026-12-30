@@ -13,11 +13,20 @@ export default async function InsightsPage() {
   let data: Awaited<ReturnType<typeof getInsightsData>> | null = null;
   let error: string | null = null;
 
-  try {
-    data = await getInsightsData(builder.id);
-  } catch (err) {
-    console.error("InsightsPage load error:", err);
-    error = "Unable to load insights right now.";
+  if (builder.id) {
+    try {
+      data = await getInsightsData(builder.id);
+    } catch (err) {
+      console.error("InsightsPage load error:", err);
+      error = "Unable to load insights right now.";
+    }
+  } else {
+    data = {
+      projects: [],
+      finalisedBriefs: [],
+      questionLinks: [],
+      requirements: [],
+    };
   }
 
   return <InsightsView data={data} error={error} />;

@@ -13,13 +13,15 @@ export default async function ClientsPage() {
   let initialClients: Awaited<ReturnType<typeof listBuilderClients>> = [];
   let initialError: string | null = null;
 
-  try {
-    initialClients = await listBuilderClients(builder.id, {
-      includeArchived: false,
-    });
-  } catch (err) {
-    console.error("ClientsPage load error:", err);
-    initialError = "Unable to load clients right now.";
+  if (builder.id) {
+    try {
+      initialClients = await listBuilderClients(builder.id, {
+        includeArchived: false,
+      });
+    } catch (err) {
+      console.error("ClientsPage load error:", err);
+      initialError = "Unable to load clients right now.";
+    }
   }
 
   return (

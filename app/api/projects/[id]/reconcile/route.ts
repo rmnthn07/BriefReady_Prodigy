@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getAuthenticatedBuilder } from '@/lib/auth/session';
+import { checkRateLimit, getClientIp } from '@/lib/security/rateLimit';
 import {
   getSupabaseAdmin,
   getWorkspaceProjectBundle,
@@ -39,8 +40,34 @@ export async function POST(
     const builder = await getAuthenticatedBuilder();
     if (!builder) {
       return NextResponse.json(
-        { error: 'Unauthorized', code: 'UNAUTHORIZED', requestId },
-        { status: 401 }
+        { error: 'Project not found.', code: 'NOT_FOUND', requestId },
+        { status: 404 }
+      );
+    }
+
+    const clientIp = getClientIp(request);
+    const [wsAllowed, ipAllowed] = await Promise.all([
+      checkRateLimit({
+        scope: 'ai:ws',
+        identifier: builder.id,
+        maxRequests: 15,
+        windowSeconds: 3600,
+      }),
+      checkRateLimit({
+        scope: 'ai:ip',
+        identifier: clientIp,
+        maxRequests: 30,
+        windowSeconds: 3600,
+      }),
+    ]);
+    if (!wsAllowed || !ipAllowed) {
+      return NextResponse.json(
+        {
+          error: 'Too many AI requests recently. Please wait and try again.',
+          code: 'RATE_LIMITED',
+          requestId,
+        },
+        { status: 429 }
       );
     }
 

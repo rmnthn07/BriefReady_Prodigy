@@ -119,6 +119,7 @@ export interface BuilderRow {
   created_at: string;
   last_login_at: string | null;
   notifications_seen_at?: string | null;
+  workspace_token_hash?: string | null;
 }
 
 /** Builder record safe to return outside auth verification (omits password_hash). */

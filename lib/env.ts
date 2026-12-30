@@ -34,13 +34,6 @@ const envSchema = z
     LLM_API_KEY: z.preprocess(emptyToUndefined, z.string().optional()),
     GEMINI_API_KEY: z.preprocess(emptyToUndefined, z.string().optional()),
     GROQ_API_KEY: z.preprocess(emptyToUndefined, z.string().optional()),
-    SESSION_SECRET: z.preprocess(
-      emptyToUndefined,
-      z
-        .string({ error: "SESSION_SECRET is required" })
-        .min(32, "SESSION_SECRET must be at least 32 characters")
-    ),
-    REGISTRATION_CODE: z.preprocess(emptyToUndefined, z.string().optional()),
     APP_BASE_URL: z.preprocess(
       emptyToUndefined,
       z.string().url("APP_BASE_URL must be a valid URL").optional()
