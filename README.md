@@ -11,7 +11,7 @@ BriefReady is an AI-assisted project scoping and client alignment platform for s
 [![Supabase](https://img.shields.io/badge/Supabase-PostgreSQL-3FCF8E?style=flat-square&logo=supabase&logoColor=white)](https://supabase.com/)
 [![Zod](https://img.shields.io/badge/Zod-4.6-3E67B1?style=flat-square&logo=zod&logoColor=white)](https://zod.io/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)](LICENSE)
-[![Live Demo](https://img.shields.io/badge/Demo-Live_on_Vercel-000000?style=flat-square&logo=vercel&logoColor=white)](https://brief-ready-x-man.vercel.app/)
+[![Live Demo](https://img.shields.io/badge/Demo-Live_on_Vercel-000000?style=flat-square&logo=vercel&logoColor=white)](https://brief-ready-prodigy.vercel.app/)
 
 [Live App](https://brief-ready-prodigy.vercel.app/) · [Demo Walkthrough](#judge--demo-walkthrough) · [Architecture](#architecture) · [Installation](#installation) · [API Reference](#api-reference)
 
