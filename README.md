@@ -366,17 +366,6 @@ This executes Node's native test runner across six verification suites (32 tests
 
 ---
 
-## Contributing
-
-Contributions are welcome! To contribute:
-
-1. Fork the repository and create a feature branch (`git checkout -b feat/your-feature`).
-2. Install dependencies and verify the existing tests pass (`npm test`) and lint is clean (`npm run lint`).
-3. Keep changes scoped, preserve server-only security boundaries, and add unit tests for new logic.
-4. Open a Pull Request describing the problem, your solution, and how it was tested.
-
----
-
 ## License
 
 This project is licensed under the **MIT License** — see the [LICENSE](LICENSE) file for details.
