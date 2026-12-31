@@ -5,7 +5,9 @@ import {
   createClient,
   getClientById,
   getProjectById,
+  getSupabaseAdmin,
   getWorkspaceProjectBundle,
+  logProjectEvent,
   updateClient,
   updateProject,
 } from '@/lib/db';
@@ -123,6 +125,58 @@ export async function PATCH(
     safeLogError('PATCH /api/projects/[id]', err);
     return NextResponse.json(
       { error: 'Unable to update project.' },
+      { status: 500 }
+    );
+  }
+}
+
+export async function DELETE(
+  _request: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  try {
+    const builder = await getAuthenticatedBuilder();
+    if (!builder) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const { id } = await context.params;
+    if (!UUID_RE.test(id)) {
+      return NextResponse.json({ error: 'Project not found.' }, { status: 404 });
+    }
+
+    const existing = await getProjectById(id, builder.id);
+    if (!existing) {
+      return NextResponse.json({ error: 'Project not found.' }, { status: 404 });
+    }
+
+    const updated = await updateProject(id, builder.id, {
+      archivedAt: new Date().toISOString(),
+    });
+    if (!updated) {
+      return NextResponse.json({ error: 'Project not found.' }, { status: 404 });
+    }
+
+    // Revoke any active share links for this removed project
+    const db = getSupabaseAdmin();
+    await db
+      .from('share_links')
+      .update({ revoked: true })
+      .eq('project_id', id)
+      .eq('revoked', false);
+
+    await logProjectEvent({
+      projectId: id,
+      builderId: builder.id,
+      eventType: 'archived',
+      detail: { name: existing.name },
+    });
+
+    return NextResponse.json({ deleted: true, id });
+  } catch (err) {
+    safeLogError('DELETE /api/projects/[id]', err);
+    return NextResponse.json(
+      { error: 'Unable to delete project.' },
       { status: 500 }
     );
   }

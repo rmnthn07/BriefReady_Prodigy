@@ -11,6 +11,7 @@ import {
   ListFilter,
   Plus,
   Search,
+  Trash2,
   UserPlus,
   Users,
   X,
@@ -84,6 +85,9 @@ export default function ProjectsView({
   // New project modal
   const [modalOpen, setModalOpen] = useState(initialOpenNew);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<BuilderDashboardProjectRow | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [projName, setProjName] = useState("");
   const [selectedClientId, setSelectedClientId] = useState("");
   const [addingClient, setAddingClient] = useState(false);
@@ -117,11 +121,39 @@ export default function ProjectsView({
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && modalOpen) setModalOpen(false);
+      if (e.key === "Escape") {
+        if (deleteTarget && !deleting) setDeleteTarget(null);
+        else if (modalOpen) setModalOpen(false);
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [modalOpen]);
+  }, [modalOpen, deleteTarget, deleting]);
+
+  async function handleConfirmDelete() {
+    if (!deleteTarget || deleting) return;
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      const res = await fetch(`/api/projects/${deleteTarget.project_id}`, {
+        method: "DELETE",
+      });
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) {
+        setDeleteError(data.error ?? "Unable to delete project.");
+        return;
+      }
+      setProjects((prev) =>
+        prev.filter((p) => p.project_id !== deleteTarget.project_id)
+      );
+      setDeleteTarget(null);
+      router.refresh();
+    } catch {
+      setDeleteError("Network error while deleting project.");
+    } finally {
+      setDeleting(false);
+    }
+  }
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -442,9 +474,25 @@ export default function ProjectsView({
                 <Link href={`/projects/${p.project_id}`} className="block">
                   <Card className="p-2.5">
                     <div className="relative flex h-[118px] flex-col justify-between overflow-hidden rounded-[20px] bg-tray p-3">
-                      <span className="w-fit rounded-full bg-white/85 px-2.5 py-1 text-[10px] font-medium text-ink backdrop-blur">
-                        {STAGE_LABEL[p.project_status]}
-                      </span>
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="w-fit rounded-full bg-white/85 px-2.5 py-1 text-[10px] font-medium text-ink backdrop-blur">
+                          {STAGE_LABEL[p.project_status]}
+                        </span>
+                        <button
+                          type="button"
+                          aria-label={`Delete ${p.name}`}
+                          title="Delete project"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            setDeleteError(null);
+                            setDeleteTarget(p);
+                          }}
+                          className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white/80 text-muted backdrop-blur transition-colors hover:bg-[#f6dfdc] hover:text-[#b4503e]"
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
 
                       <div>
                         <div className="mb-1.5 flex items-center justify-between text-[10px] text-muted">
@@ -552,6 +600,85 @@ export default function ProjectsView({
         <Plus size={16} />
         New project
       </button>
+
+      {/* Mobile Filter & Sort Bottom Sheet (< 1024px) */}
+      <AnimatePresence>
+        {deleteTarget ? (
+          <div className="fixed inset-0 z-[80] flex items-end justify-center sm:items-center sm:p-4">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => {
+                if (!deleting) setDeleteTarget(null);
+              }}
+              className="absolute inset-0 bg-ink/30 backdrop-blur-[2px]"
+            />
+            <motion.div
+              role="alertdialog"
+              aria-modal="true"
+              aria-labelledby="delete-project-title"
+              initial={{ opacity: 0, y: 20, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 16, scale: 0.98 }}
+              transition={{ duration: 0.18 }}
+              className="relative z-10 w-full max-w-[420px] rounded-t-[28px] bg-white px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4 shadow-card sm:rounded-[28px] sm:p-6"
+            >
+              <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-muted/40 sm:hidden" />
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <h2
+                    id="delete-project-title"
+                    className="text-[17px] font-semibold text-ink"
+                  >
+                    Delete project?
+                  </h2>
+                  <p className="mt-1.5 text-[13px] leading-relaxed text-muted">
+                    <span className="font-medium text-ink">{deleteTarget.name}</span>{" "}
+                    will be removed from your dashboard and any active client link
+                    will stop working.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={deleting}
+                  onClick={() => setDeleteTarget(null)}
+                  aria-label="Close"
+                  className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-line text-muted hover:bg-tray sm:h-8 sm:w-8"
+                >
+                  <X size={15} />
+                </button>
+              </div>
+
+              {deleteError ? (
+                <p role="alert" className="mt-3 text-[12px] font-medium text-[#b4503e]">
+                  {deleteError}
+                </p>
+              ) : null}
+
+              <div className="mt-5 flex items-center gap-2.5 sm:justify-end">
+                <button
+                  type="button"
+                  disabled={deleting}
+                  onClick={() => setDeleteTarget(null)}
+                  className="min-h-[44px] flex-1 rounded-xl border border-line px-4 py-2 text-[13px] font-medium text-ink hover:bg-tray disabled:opacity-50 sm:min-h-0 sm:flex-none sm:text-[12px]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={deleting}
+                  onClick={() => void handleConfirmDelete()}
+                  className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#b4503e] px-4 py-2 text-[13px] font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50 sm:min-h-0 sm:flex-none sm:text-[12px]"
+                >
+                  <Trash2 size={13} />
+                  {deleting ? "Deleting..." : "Delete project"}
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        ) : null}
+      </AnimatePresence>
 
       {/* Mobile Filter & Sort Bottom Sheet (< 1024px) */}
       <AnimatePresence>

@@ -1,11 +1,11 @@
 import type { Metadata } from 'next';
-import WinterPromptScene from '@/components/snow/WinterPromptScene';
+import PromptHome from '@/components/PromptHome';
 
 export const metadata: Metadata = {
-  title: 'BriefReady · Winter Edition',
-  description: 'Interactive winter snow scene around an AI prompt box.',
+  title: 'BriefReady',
+  description: 'Turn messy client messages into clear, approved project scope.',
 };
 
 export default function HomePage() {
-  return <WinterPromptScene />;
+  return <PromptHome />;
 }
