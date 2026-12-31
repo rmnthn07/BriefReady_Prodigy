@@ -11,17 +11,17 @@ BriefReady is an AI-assisted project scoping and client alignment platform for s
 [![Supabase](https://img.shields.io/badge/Supabase-PostgreSQL-3FCF8E?style=flat-square&logo=supabase&logoColor=white)](https://supabase.com/)
 [![Zod](https://img.shields.io/badge/Zod-4.6-3E67B1?style=flat-square&logo=zod&logoColor=white)](https://zod.io/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)](LICENSE)
-[![Live Demo](https://img.shields.io/badge/Demo-Live_on_Vercel-000000?style=flat-square&logo=vercel&logoColor=white)](https://brief-ready-x-man.vercel.app/)
+[![Live Demo](https://img.shields.io/badge/Demo-Live_on_Vercel-000000?style=flat-square&logo=vercel&logoColor=white)](https://brief-ready-prodigy.vercel.app/)
 
-[Live App](https://brief-ready-x-man.vercel.app/) · [Demo Walkthrough](#judge--demo-walkthrough) · [Architecture](#architecture) · [Installation](#installation) · [API Reference](#api-reference)
+[Live App](https://brief-ready-prodigy.vercel.app/) · [Demo Walkthrough](#judge--demo-walkthrough) · [Architecture](#architecture) · [Installation](#installation) · [API Reference](#api-reference)
 
 ---
 
-**Live App:** [https://brief-ready-x-man.vercel.app/](https://brief-ready-x-man.vercel.app/)
+**Live App:** [https://brief-ready-prodigy.vercel.app/](https://brief-ready-prodigy.vercel.app/)
 
 ## Judge & Demo Walkthrough
 
-You can try the live app right away at [https://brief-ready-x-man.vercel.app/](https://brief-ready-x-man.vercel.app/) with no login required. Each browser/device automatically gets its own private anonymous workspace (`briefready_workspace` `httpOnly` cookie) so your projects and progress are saved automatically.
+You can try the live app right away at [https://brief-ready-prodigy.vercel.app/](https://brief-ready-prodigy.vercel.app/) with no login required. Each browser/device automatically gets its own private anonymous workspace (`briefready_workspace` `httpOnly` cookie) so your projects and progress are saved automatically.
 
 ### Quick 3-Minute Walkthrough
 
@@ -124,7 +124,7 @@ Software agencies and solo builders frequently receive unstructured, ambiguous p
 
 ## Screenshots & Demo
 
-- **Live Deployment:** [https://brief-ready-x-man.vercel.app/](https://brief-ready-x-man.vercel.app/) (see [Judge & Demo Walkthrough](#judge--demo-walkthrough) above for instant access).
+- **Live Deployment:** [https://brief-ready-prodigy.vercel.app/](https://brief-ready-prodigy.vercel.app/) (see [Judge & Demo Walkthrough](#judge--demo-walkthrough) above for instant access).
 - **Interactive Prompt Landing Scene:** Available at `/` (and `/snow`), featuring interactive snow accumulation and instant project creation into the workspace.
 - *(Static UI screenshots for the builder workspace and client portal are not yet committed to the repository; see the live demo for the full interactive walkthrough.)*
 
