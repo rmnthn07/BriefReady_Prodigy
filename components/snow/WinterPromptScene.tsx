@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowUp, ArrowUpRight, AudioLines, FileText, Image as ImageIcon, Mic, Plus, X } from 'lucide-react';
 import BoxLoader from '@/components/ui/box-loader';
+import Logo from '@/components/Logo';
 import {
   createAccumulation,
   depositSnow,
@@ -90,29 +91,6 @@ function getTimeGreeting(): string {
     ];
   }
   return options[Math.floor(Math.random() * options.length)];
-}
-
-function SolsticeMark({ className }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 32 32"
-      fill="none"
-      aria-hidden="true"
-      className={className}
-    >
-      {/* Original geometric winter compass / frost mark */}
-      <path
-        d="M16 3.5L18.4 13.6L28.5 16L18.4 18.4L16 28.5L13.6 18.4L3.5 16L13.6 13.6L16 3.5Z"
-        fill="#d9815f"
-      />
-      <path
-        d="M16 9.2L17.4 14.6L22.8 16L17.4 17.4L16 22.8L14.6 17.4L9.2 16L14.6 14.6L16 9.2Z"
-        fill="#191918"
-        fillOpacity="0.22"
-      />
-      <circle cx="16" cy="16" r="2.1" fill="#f3d2c2" />
-    </svg>
-  );
 }
 
 function measureBoxRect(el: HTMLElement | null): BoxRect | null {
@@ -622,7 +600,7 @@ export default function WinterPromptScene() {
         <div className="w-full max-w-[680px]">
           {/* Centered Serif Greeting */}
           <div className="mb-8 flex min-h-[44px] items-center justify-center gap-2.5 sm:mb-12 lg:mb-24 lg:min-h-[54px] lg:gap-3">
-            <SolsticeMark className="h-7 w-7 shrink-0 sm:h-8 sm:w-8 lg:h-9 lg:w-9" />
+            <Logo className="h-7 w-7 shrink-0 text-[#d9815f] sm:h-8 sm:w-8 lg:h-9 lg:w-9" />
             <h1 className="font-literata text-center text-[26px] font-normal leading-tight tracking-[-0.02em] text-[#ecebe6] sm:text-[34px] lg:text-[42px]">
               {greeting}
             </h1>

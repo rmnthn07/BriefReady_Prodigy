@@ -17,7 +17,7 @@ export type RequirementKind =
   | 'responsibility'
   | 'decision';
 
-export type RequirementCategory = 'confirmed' | 'unclear' | 'missing';
+export type RequirementCategory = 'confirmed' | 'vague' | 'unclear' | 'missing';
 
 export type EvidenceSource = 'original' | 'client_response' | 'builder';
 
@@ -332,6 +332,7 @@ export interface BuilderDashboardProjectRow {
   updated_at: string;
   archived_at: string | null;
   confirmed_count?: number;
+  vague_count?: number;
   unclear_count: number;
   missing_count: number;
   pending_changes: number;

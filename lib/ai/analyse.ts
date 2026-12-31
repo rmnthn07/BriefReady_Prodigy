@@ -12,7 +12,7 @@ export const AnalyseRequirementSchema = z.object({
     "decision",
   ]),
   description: z.string().trim().min(1),
-  category: z.enum(["confirmed", "unclear", "missing"]),
+  category: z.enum(["confirmed", "vague", "unclear", "missing"]),
   evidence_quote: z.string().nullable(),
   clarification_note: z.string().nullable(),
 });
@@ -59,7 +59,7 @@ export const ANALYSE_JSON_SCHEMA: Record<string, unknown> = {
           description: { type: "string" },
           category: {
             type: "string",
-            enum: ["confirmed", "unclear", "missing"],
+            enum: ["confirmed", "vague", "unclear", "missing"],
           },
           evidence_quote: { type: ["string", "null"] },
           clarification_note: { type: ["string", "null"] },
@@ -72,11 +72,16 @@ export const ANALYSE_JSON_SCHEMA: Record<string, unknown> = {
 };
 
 const ANALYSE_SYSTEM_PROMPT = `Extract project requirements from a client request. JSON only.
-- Use only the request text. Never invent or assume.
-- confirmed = stated and specific. unclear = stated but vague. missing = needed to start this project but not stated.
+- Use only the request text. Never invent or assume specifics.
+- Categories:
+  - confirmed = clearly stated and specific enough to build and verify (e.g., "register with email").
+  - vague = requested in subjective or unmeasurable words (e.g., "modern", "fast", "user-friendly", "soon").
+  - unclear = a specific thing is named, but a choice is open or statements conflict (e.g., "payment integration" with no gateway).
+  - missing = relevant and needed to start this project, but not mentioned (e.g., deadline, budget).
+  - Tie-break: if both vague and unclear fit, choose vague.
 - kind: feature, deliverable, constraint, deadline (timing), responsibility (who does what), decision (a choice the client must make).
-- evidence_quote: exact substring copied from the request for confirmed/unclear; null for missing.
-- clarification_note: what must be clarified, ≤15 words; null for confirmed.
+- evidence_quote: exact verbatim substring copied from the request for confirmed/vague/unclear; null for missing.
+- clarification_note: what must be clarified (for vague, ask for a measurable target or concrete example), ≤15 words; null for confirmed.
 - description ≤10 words. One item per distinct need, no duplicates. At most 6 missing items, most important first.
 - overview ≤30 words, stated facts only, else "To be confirmed".
 - vague_terms: exact phrases from the request. unresolved_decisions: ≤6 items, ≤8 words each.`;
@@ -92,7 +97,7 @@ export interface VerifiedRequirementInsert {
   req_key: string;
   kind: z.infer<typeof AnalyseRequirementSchema>["kind"];
   description: string;
-  category: "confirmed" | "unclear" | "missing";
+  category: "confirmed" | "vague" | "unclear" | "missing";
   evidence_quote: string | null;
   clarification_note: string | null;
 }
@@ -117,7 +122,9 @@ export function verifyAnalyseOutput(
   const quoteItems: HighlightInputItem[] = [];
   parsed.requirements.forEach((req, idx) => {
     if (
-      (req.category === "confirmed" || req.category === "unclear") &&
+      (req.category === "confirmed" ||
+        req.category === "vague" ||
+        req.category === "unclear") &&
       req.evidence_quote?.trim()
     ) {
       quoteItems.push({
@@ -188,9 +195,12 @@ export function verifyAnalyseOutput(
       category: req.category,
       evidence_quote: req.evidence_quote!.trim(),
       clarification_note:
-        req.category === "unclear"
-          ? req.clarification_note?.trim() || "Clarification needed from client."
-          : req.clarification_note?.trim() || null,
+        req.category === "vague"
+          ? req.clarification_note?.trim() ||
+            "Define a measurable target or share a concrete example."
+          : req.category === "unclear"
+            ? req.clarification_note?.trim() || "Clarification needed from client."
+            : req.clarification_note?.trim() || null,
     });
   });
 

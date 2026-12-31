@@ -33,6 +33,7 @@ interface FinalBriefTabProps {
   versionApprovals: VersionApprovalRow[];
   versionFeedback: VersionFeedbackRow[];
   approvalLogs: ApprovalLogRow[];
+  openVagueCount?: number;
 }
 
 const STATUS_LABELS: Record<FinalBriefStatus, string> = {
@@ -77,6 +78,7 @@ export function FinalBriefTab({
   versionApprovals,
   versionFeedback,
   approvalLogs,
+  openVagueCount = 0,
 }: FinalBriefTabProps) {
   const router = useRouter();
   const [briefs, setBriefs] = useState<FinalBriefRow[]>(finalBriefs);
@@ -472,6 +474,18 @@ export function FinalBriefTab({
       {error && (
         <div className="rounded-2xl border border-line bg-tray px-4 py-2.5 text-[12px] text-ink">
           {error}
+        </div>
+      )}
+
+      {/* Non-blocking warning when open Vague items remain */}
+      {openVagueCount > 0 && !isSuperseded && (
+        <div
+          role="status"
+          className="rounded-2xl border border-[#c9bce6] bg-[#ece7f7]/70 px-4 py-2.5 text-[12px] text-[#5c438a] dark:border-[#6a5396] dark:text-[#d9cdf2]"
+        >
+          {openVagueCount === 1
+            ? 'Warning: 1 vague item is still open and listed under Open items as "To be confirmed". You can still finalise this brief.'
+            : `Warning: ${openVagueCount} vague items are still open and listed under Open items as "To be confirmed". You can still finalise this brief.`}
         </div>
       )}
 

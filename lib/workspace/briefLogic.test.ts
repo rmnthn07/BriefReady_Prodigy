@@ -9,22 +9,24 @@ const requirements = [
   { id: "missing-2", req_key: "R2", scope_outcome: "active", category: "missing" },
   { id: "confirmed-3", req_key: "R3", scope_outcome: "active", category: "confirmed" },
   { id: "unclear-1", req_key: "R1", scope_outcome: "active", category: "unclear" },
+  { id: "vague-7", req_key: "R7", scope_outcome: "active", category: "vague" },
+  { id: "vague-2", req_key: "R2", scope_outcome: "active", category: "vague" },
 ] as const;
 
-test("orders active unresolved items by category, then numeric requirement key", () => {
+test("orders active unresolved items Vague -> Unclear -> Missing, then numeric requirement key", () => {
   assert.deepEqual(
     getUnresolvedRequirements(requirements).map((item) => item.id),
-    ["unclear-1", "unclear-4", "missing-2", "missing-10"]
+    ["vague-2", "vague-7", "unclear-1", "unclear-4", "missing-2", "missing-10"]
   );
 });
 
 test("steps forward and backward, wrapping and starting at the appropriate end", () => {
   const items = getUnresolvedRequirements(requirements);
-  assert.equal(stepUnresolvedRequirement(items, null, 1), "unclear-1");
+  assert.equal(stepUnresolvedRequirement(items, null, 1), "vague-2");
   assert.equal(stepUnresolvedRequirement(items, null, -1), "missing-10");
-  assert.equal(stepUnresolvedRequirement(items, "missing-10", 1), "unclear-1");
-  assert.equal(stepUnresolvedRequirement(items, "unclear-1", -1), "missing-10");
-  assert.equal(stepUnresolvedRequirement(items, "unclear-1", 1), "unclear-4");
+  assert.equal(stepUnresolvedRequirement(items, "missing-10", 1), "vague-2");
+  assert.equal(stepUnresolvedRequirement(items, "vague-2", -1), "missing-10");
+  assert.equal(stepUnresolvedRequirement(items, "vague-2", 1), "vague-7");
 });
 
 test("returns no selection when there are no unresolved requirements", () => {

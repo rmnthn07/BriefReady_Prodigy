@@ -144,6 +144,7 @@ export default function InsightsView({
 
     // Where requirements land
     let confirmed = 0;
+    let vague = 0;
     let unclear = 0;
     let missing = 0;
     let addedByClient = 0;
@@ -153,11 +154,12 @@ export default function InsightsView({
       }
       if (r.scope_outcome === "active") {
         if (r.category === "confirmed") confirmed += 1;
+        else if (r.category === "vague") vague += 1;
         else if (r.category === "unclear") unclear += 1;
         else if (r.category === "missing") missing += 1;
       }
     }
-    const landTotal = confirmed + unclear + missing + addedByClient;
+    const landTotal = confirmed + vague + unclear + missing + addedByClient;
     const pct = (n: number) =>
       landTotal > 0 ? Math.round((n / landTotal) * 100) : 0;
 
@@ -178,6 +180,12 @@ export default function InsightsView({
           count: confirmed,
           pct: pct(confirmed),
           color: "#86bd96",
+        },
+        {
+          label: "Vague",
+          count: vague,
+          pct: pct(vague),
+          color: "#9c82c9",
         },
         {
           label: "Unclear",

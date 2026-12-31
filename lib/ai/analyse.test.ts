@@ -65,3 +65,87 @@ test("retries once and throws AiValidationError when model fails twice (nothing 
   assert.equal(calls, 2);
   assert.equal(dbWritten, false);
 });
+
+test("classifies modern/fast as vague, payment integration as unclear, email registration as confirmed, deadline as missing", async () => {
+  const original =
+    "Build a modern, fast website with payment integration. Customers should be able to register with email.";
+
+  const mockedPayload = JSON.stringify({
+    overview: "Website with email registration and payment integration.",
+    requirements: [
+      {
+        kind: "constraint",
+        description: "Modern website design",
+        category: "vague",
+        evidence_quote: "modern",
+        clarification_note: "Share example sites or brand style references.",
+      },
+      {
+        kind: "constraint",
+        description: "Fast website performance",
+        category: "vague",
+        evidence_quote: "fast",
+        clarification_note: "Define measurable load-time target.",
+      },
+      {
+        kind: "feature",
+        description: "Payment integration",
+        category: "unclear",
+        evidence_quote: "payment integration",
+        clarification_note: "Which payment gateway should be integrated?",
+      },
+      {
+        kind: "feature",
+        description: "Customer email registration",
+        category: "confirmed",
+        evidence_quote: "Customers should be able to register with email",
+        clarification_note: null,
+      },
+      {
+        kind: "deadline",
+        description: "Launch deadline",
+        category: "missing",
+        evidence_quote: null,
+        clarification_note: "When does the website need to launch?",
+      },
+    ],
+    vague_terms: ["modern", "fast"],
+    unresolved_decisions: ["Choose payment gateway"],
+  });
+
+  const result = await runAnalyseWithCaller(original, async () => mockedPayload);
+  const byDesc = new Map(result.requirements.map((r) => [r.description, r]));
+
+  assert.equal(byDesc.get("Modern website design")?.category, "vague");
+  assert.equal(byDesc.get("Modern website design")?.evidence_quote, "modern");
+  assert.equal(byDesc.get("Fast website performance")?.category, "vague");
+  assert.equal(byDesc.get("Fast website performance")?.evidence_quote, "fast");
+  assert.equal(byDesc.get("Payment integration")?.category, "unclear");
+  assert.equal(byDesc.get("Customer email registration")?.category, "confirmed");
+  assert.equal(byDesc.get("Launch deadline")?.category, "missing");
+  assert.equal(byDesc.get("Launch deadline")?.evidence_quote, null);
+  assert.equal(result.warnings.length, 0);
+});
+
+test("downgrades vague item with fabricated quote to missing", async () => {
+  const original = "Build a website.";
+  const mockedPayload = JSON.stringify({
+    overview: "Website build.",
+    requirements: [
+      {
+        kind: "constraint",
+        description: "Modern sleek UI",
+        category: "vague",
+        evidence_quote: "ultra-modern sleek UI",
+        clarification_note: "Share visual examples.",
+      },
+    ],
+    vague_terms: [],
+    unresolved_decisions: [],
+  });
+
+  const result = await runAnalyseWithCaller(original, async () => mockedPayload);
+  assert.equal(result.requirements[0].category, "missing");
+  assert.equal(result.requirements[0].evidence_quote, null);
+  assert.equal(result.warnings.length, 1);
+});

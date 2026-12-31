@@ -24,6 +24,7 @@ export const QUESTION_JSON_SCHEMA: Record<string, unknown> = {
 
 const QUESTION_SYSTEM_PROMPT = `Write one clarification question a non-technical client can answer. JSON only.
 - Follow the builder's intent. Ask only about this requirement. No jargon, no invented facts.
+- If the requirement is vague, ask for something measurable (target/metric/date) or a concrete example they like.
 - question ≤25 words. context: why we ask, ≤15 words, plain language.
 - Use single_choice or multi_choice when likely answers are predictable (2–5 short options); otherwise text with options [].`;
 

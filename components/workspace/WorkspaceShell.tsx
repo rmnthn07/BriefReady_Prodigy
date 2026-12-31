@@ -379,7 +379,7 @@ export default function WorkspaceShell({
     for (const r of bundle.requirements) {
       if (
         r.scope_outcome === "active" &&
-        (r.category === "confirmed" || r.category === "unclear") &&
+        (r.category === "confirmed" || r.category === "vague" || r.category === "unclear") &&
         r.evidence_source === "original" &&
         r.evidence_quote
       ) {
@@ -750,10 +750,14 @@ export default function WorkspaceShell({
               </span>
             </div>
 
-            <div className="flex items-center gap-3 text-[11px] text-muted">
+            <div className="flex flex-wrap items-center gap-3 text-[11px] text-muted">
               <span className="flex items-center gap-1.5">
                 <span className="h-2 w-2 rounded-full bg-[#86bd96]" />
                 Confirmed
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="h-2 w-2 rounded-full bg-[#9c82c9]" />
+                Vague
               </span>
               <span className="flex items-center gap-1.5">
                 <span className="h-2 w-2 rounded-full bg-sand" />
@@ -776,7 +780,12 @@ export default function WorkspaceShell({
                   .filter((item): item is RequirementRow => Boolean(item));
                 const selectedSegment = Boolean(selectedId && !selectedQuoteMissing && seg.requirementIds.includes(selectedId));
                 const dimmed = Boolean(selectedId && (selectedQuoteMissing || !selectedSegment));
-                const background = seg.category === "unclear" ? "bg-sand/60" : "bg-[#dff0e4]";
+                const background =
+                  seg.category === "vague"
+                    ? "bg-[#ece7f7]"
+                    : seg.category === "unclear"
+                      ? "bg-sand/60"
+                      : "bg-[#dff0e4]";
                 const label = items.length === 1
                   ? `Show ${items[0].req_key} ${items[0].description}`
                   : `Choose a requirement for ${seg.text.trim()}`;
@@ -808,7 +817,18 @@ export default function WorkspaceShell({
                       dimmed && "opacity-[0.35]",
                       selectedSegment && "outline outline-2 outline-offset-1 brief-selection-pulse"
                     )}
-                    style={selectedSegment ? { outlineColor: selectedRequirement?.category === "unclear" ? "#c3a35c" : "#77a989" } : undefined}
+                    style={
+                      selectedSegment
+                        ? {
+                            outlineColor:
+                              selectedRequirement?.category === "vague"
+                                ? "#8b6fc0"
+                                : selectedRequirement?.category === "unclear"
+                                  ? "#c3a35c"
+                                  : "#77a989",
+                          }
+                        : undefined
+                    }
                   >
                     {seg.text}
                     {items.length > 1 && overlapPopoverIndex === idx ? (
@@ -985,6 +1005,11 @@ export default function WorkspaceShell({
                 versionApprovals={bundle.versionApprovals}
                 versionFeedback={bundle.versionFeedback}
                 approvalLogs={bundle.approvalLogs}
+                openVagueCount={
+                  bundle.requirements.filter(
+                    (r) => r.scope_outcome === "active" && r.category === "vague"
+                  ).length
+                }
               />
             ) : (
               <div className="flex h-full min-h-[220px] flex-col items-center justify-center rounded-2xl border border-dashed border-line bg-tray/40 px-6 py-12 text-center">
@@ -1106,7 +1131,7 @@ export default function WorkspaceShell({
               <h2 className="flex-1 text-[14px] font-semibold leading-snug text-ink">{selectedRequirement.description}</h2>
               {selectedRequirement.flagged ? <span className="shrink-0 rounded-full bg-[#f5eee2] px-2 py-0.5 text-[9px] font-semibold text-[#806237]">Flagged</span> : null}
               {selectedRequirement.edited_by_builder ? <span className="shrink-0 rounded-full bg-tray px-2 py-0.5 text-[9px] font-semibold text-muted">Edited</span> : null}
-              <span className={cn("rounded-full px-2.5 py-1 text-[10px] font-semibold", selectedRequirement.category === "confirmed" ? "bg-[#e4f0e7] text-[#37694b]" : selectedRequirement.category === "unclear" ? "bg-[#f3ecd9] text-[#796331]" : "bg-[#eeedea] text-[#65645f]")}>{selectedRequirement.category[0].toUpperCase() + selectedRequirement.category.slice(1)}</span>
+              <span className={cn("rounded-full px-2.5 py-1 text-[10px] font-semibold", selectedRequirement.category === "confirmed" ? "bg-[#e4f0e7] text-[#37694b]" : selectedRequirement.category === "vague" ? "bg-[#ece7f7] text-[#5c438a]" : selectedRequirement.category === "unclear" ? "bg-[#f3ecd9] text-[#796331]" : "bg-[#eeedea] text-[#65645f]")}>{selectedRequirement.category[0].toUpperCase() + selectedRequirement.category.slice(1)}</span>
             </div>
             <div className={cn("mt-4 border-l-2 py-0.5 pl-3 text-[11px] leading-relaxed", selectedRequirement.evidence_source === "client_response" ? "border-[#9abda4] text-ink" : selectedQuoteMissing ? "border-line text-muted" : "border-[#9abda4] text-ink")}>
               {selectedRequirement.category === "missing" ? "No source text. Not mentioned in the request." : selectedRequirement.evidence_source === "client_response" ? `From client answer: “${selectedRequirement.evidence_quote ?? ""}”` : selectedQuoteMissing ? `Evidence: “${selectedRequirement.evidence_quote ?? ""}” · not found in the request.` : `Evidence: “${selectedRequirement.evidence_quote ?? ""}”`}

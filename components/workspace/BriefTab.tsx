@@ -8,12 +8,12 @@ import { cn } from "@/lib/cn";
 import { getUnresolvedRequirements, stepUnresolvedRequirement } from "@/lib/workspace/briefLogic";
 import type { WorkspaceSelectionSource } from "@/components/workspace/useWorkspaceSelection";
 
-const CATEGORIES = ["confirmed", "unclear", "missing"] as const;
+const CATEGORIES = ["vague", "unclear", "missing", "confirmed"] as const;
 type Category = (typeof CATEGORIES)[number];
 
-const LABEL: Record<Category, string> = { confirmed: "Confirmed", unclear: "Unclear", missing: "Missing" };
-const DOT: Record<Category, string> = { confirmed: "bg-[#77a989]", unclear: "bg-[#c3a35c]", missing: "bg-[#aaa9a3]" };
-const CHIP: Record<Category, string> = { confirmed: "bg-[#e4f0e7] text-[#37694b]", unclear: "bg-[#f3ecd9] text-[#796331]", missing: "bg-[#eeedea] text-[#65645f]" };
+const LABEL: Record<Category, string> = { confirmed: "Confirmed", vague: "Vague", unclear: "Unclear", missing: "Missing" };
+const DOT: Record<Category, string> = { confirmed: "bg-[#77a989]", vague: "bg-[#8b6fc0]", unclear: "bg-[#c3a35c]", missing: "bg-[#aaa9a3]" };
+const CHIP: Record<Category, string> = { confirmed: "bg-[#e4f0e7] text-[#37694b]", vague: "bg-[#ece7f7] text-[#5c438a]", unclear: "bg-[#f3ecd9] text-[#796331]", missing: "bg-[#eeedea] text-[#65645f]" };
 const KINDS: Array<{ value: RequirementKind; label: string }> = [
   { value: "feature", label: "Feature" },
   { value: "deliverable", label: "Deliverable" },
@@ -117,14 +117,14 @@ export default function BriefTab({
     () => Object.fromEntries(CATEGORIES.map((category) => [category, active.filter((r) => r.category === category).length])) as Record<Category, number>,
     [active]
   );
-  const unresolved = counts.unclear + counts.missing;
+  const unresolved = counts.vague + counts.unclear + counts.missing;
   const unresolvedItems = getUnresolvedRequirements(active);
   const selectedUnresolvedIndex = unresolvedItems.findIndex((r) => r.id === selectedId);
   const unmatchedIds = useMemo(() => {
     const sourceQuotes = active.filter((r) => r.evidence_source === "original" && r.category !== "missing" && r.evidence_quote);
     const unmatched = findRanges(
       project.original_request,
-      sourceQuotes.map((r) => ({ requirementId: r.id, quote: r.evidence_quote!, category: r.category as "confirmed" | "unclear" }))
+      sourceQuotes.map((r) => ({ requirementId: r.id, quote: r.evidence_quote!, category: r.category as "confirmed" | "vague" | "unclear" }))
     ).unmatchedIds;
     const nonRequestQuotes = active
       .filter((r) => r.category !== "missing" && r.evidence_quote && r.evidence_source !== "original")

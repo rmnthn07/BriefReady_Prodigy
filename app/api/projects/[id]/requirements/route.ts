@@ -9,7 +9,7 @@ const projectIdSchema = z.string().uuid();
 const createSchema = z.object({
   description: z.string().trim().min(1).max(240),
   kind: z.enum(['feature', 'deliverable', 'constraint', 'deadline', 'responsibility', 'decision']),
-  category: z.enum(['confirmed', 'unclear', 'missing']),
+  category: z.enum(['confirmed', 'vague', 'unclear', 'missing']),
 }).strict();
 
 export async function POST(

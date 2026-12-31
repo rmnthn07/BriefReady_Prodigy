@@ -246,6 +246,10 @@ html.dark .bg-sand\/60 {
   background-color: rgba(230, 214, 163, 0.22) !important;
   color: #ecebe6 !important;
 }
+html.dark .bg-\[\#ece7f7\] {
+  background-color: rgba(177, 152, 224, 0.22) !important;
+  color: #ecebe6 !important;
+}
 html.dark .bg-sand {
   background-color: #c9ae68 !important;
 }

@@ -106,10 +106,19 @@ const NON_COMMITTAL_PATTERNS = [
   /^(up\s+to\s+you|whatever\s+you\s+think|you\s+decide|please\s+suggest|not\s+sure,?\s*please\s+suggest)$/i,
 ];
 
+const STILL_VAGUE_PATTERNS = [
+  /^(clean|modern|nice|good|great|sleek|fresh|professional|beautiful|simple|easy|intuitive|user[- ]?friendly)$/i,
+  /^(fast|quick|snappy|responsive|pretty fast|very fast|super fast|asap|soon|shortly)$/i,
+  /^(make it (better|modern|clean|fast|nice|user[- ]?friendly|sleek))$/i,
+];
+
 export function isNonCommittalAnswer(text: string): boolean {
   const cleaned = text.trim().replace(/[.!?]+$/g, "").trim();
   if (!cleaned) return true;
-  return NON_COMMITTAL_PATTERNS.some((re) => re.test(cleaned));
+  return (
+    NON_COMMITTAL_PATTERNS.some((re) => re.test(cleaned)) ||
+    STILL_VAGUE_PATTERNS.some((re) => re.test(cleaned))
+  );
 }
 
 function normalizeForMatch(text: string): string {
@@ -192,16 +201,16 @@ export function findSupportingQuote(
 
 const RECONCILE_SYSTEM_PROMPT = `Turn client answers into proposed changes to a project brief. JSON only. Proposals only, never a rewritten brief.
 Types:
-- clarification: makes an unclear/missing item specific (resolution "specified"), or says a missing item is not needed (resolution "not_required", proposed_text null).
+- clarification: makes a vague/unclear/missing item specific and measurable (resolution "specified"), or says a missing item is not needed (resolution "not_required", proposed_text null).
 - modification: changes a confirmed item.
-- rejection: client drops a confirmed or unclear item (proposed_text null). Never for missing items.
+- rejection: client drops a confirmed, vague, or unclear item (proposed_text null). Never for missing items.
 - addition: new scope not covered by any item (requirement_id null). Never merge new scope into an existing item.
 Rules:
 - requirement_id: a key from the list, or null for addition.
 - supporting_quote: exact substring of the client's text.
 - proposed_text: the full updated requirement, ≤15 words.
 - reason ≤15 words.
-- Skip blank or non-committal answers ("not sure", "up to you", "skip"). One proposal per change. Max 15.`;
+- Skip blank, non-committal, or still-vague answers ("not sure", "up to you", "skip", "clean", "modern", "fast", "soon") so vague items remain vague until given measurable specifics or a concrete example. One proposal per change. Max 15.`;
 
 export function buildReconcilePrompt(input: ReconcileInput): PromptPair {
   const reqLines = input.requirements

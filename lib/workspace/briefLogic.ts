@@ -10,6 +10,9 @@ export function getUnresolvedRequirements(
 
   return [
     ...requirements
+      .filter((item) => item.scope_outcome === "active" && item.category === "vague")
+      .sort(keyOrder),
+    ...requirements
       .filter((item) => item.scope_outcome === "active" && item.category === "unclear")
       .sort(keyOrder),
     ...requirements

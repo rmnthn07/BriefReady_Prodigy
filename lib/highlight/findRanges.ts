@@ -1,4 +1,4 @@
-export type HighlightCategory = "confirmed" | "unclear";
+export type HighlightCategory = "confirmed" | "vague" | "unclear";
 
 export interface HighlightInputItem {
   requirementId: string;
@@ -148,9 +148,11 @@ export function findRanges(
     const category: HighlightCategory | null =
       covering.length === 0
         ? null
-        : covering.some((m) => m.category === "unclear")
-          ? "unclear"
-          : "confirmed";
+        : covering.some((m) => m.category === "vague")
+          ? "vague"
+          : covering.some((m) => m.category === "unclear")
+            ? "unclear"
+            : "confirmed";
 
     segments.push({
       text: originalText.slice(a, b),

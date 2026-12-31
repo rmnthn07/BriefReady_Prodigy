@@ -99,7 +99,8 @@ const FINALISE_SYSTEM_PROMPT = `Write a professional project brief from verified
 - Use only facts in the requirements. Add no features, numbers, dates or names.
 - Each item: one sentence, ≤25 words, with the requirement_ids it covers.
 - confirmed items go to sections by kind: feature/decision→Scope, deliverable→Deliverables, constraint→Constraints, deadline→Timeline, responsibility→Responsibilities. Every confirmed item must appear.
-- unclear/missing → only "Open items", as "To be confirmed: …".
+- vague/unclear/missing → only "Open items", as "To be confirmed: …". Never put vague items in Scope or Deliverables.
+- Order "Open items" strictly: vague first, then unclear, then missing.
 - out → only "Out of scope".
 - title ≤8 words. summary ≤40 words. Omit empty sections.`;
 
@@ -316,6 +317,28 @@ export function normalizeFinaliseWordingContent(
         req_key: key,
       });
     }
+  }
+
+  // Sort Open items strictly: vague, then unclear, then missing (preserving req_key order within each).
+  const openRank = (cat: RequirementCategory) =>
+    cat === "vague" ? 0 : cat === "unclear" ? 1 : 2;
+  const keyNum = (k: string) => {
+    const n = Number.parseInt(k.replace(/\D+/g, ""), 10);
+    return Number.isNaN(n) ? Number.MAX_SAFE_INTEGER : n;
+  };
+  const openSection = sectionMap.get("Open items");
+  if (openSection && openSection.items.length > 1) {
+    openSection.items.sort((a, b) => {
+      const aKey = (a.requirement_ids?.[0] ?? a.req_key ?? "").toUpperCase();
+      const bKey = (b.requirement_ids?.[0] ?? b.req_key ?? "").toUpperCase();
+      const aReq = reqByKey.get(aKey);
+      const bReq = reqByKey.get(bKey);
+      const rDiff =
+        (aReq ? openRank(aReq.category) : 2) -
+        (bReq ? openRank(bReq.category) : 2);
+      if (rDiff !== 0) return rDiff;
+      return keyNum(aKey) - keyNum(bKey);
+    });
   }
 
   return {

@@ -384,3 +384,37 @@ test("clothing-brand sample produces expected verified proposals including zero-
   assert.equal(verified[4].change_type, "clarification");
   assert.equal(verified[4].resolution, "not_required");
 });
+
+test("rejects still-vague answers so vague items remain vague until measurable specifics are given", () => {
+  const texts = collectAnswerTexts([
+    {
+      question_id: "q-vague",
+      answer_text: "Pretty fast.",
+      selected_options: [],
+      reference_urls: [],
+    },
+    {
+      question_id: "q-vague-2",
+      answer_text: "Modern",
+      selected_options: [],
+      reference_urls: [],
+    },
+  ]);
+
+  assert.equal(findSupportingQuote("Pretty fast.", texts), null);
+  assert.equal(findSupportingQuote("Modern", texts), null);
+
+  // Specific measurable answer IS accepted
+  const specificTexts = collectAnswerTexts([
+    {
+      question_id: "q-vague",
+      answer_text: "Under 2 seconds LCP on 4G mobile.",
+      selected_options: [],
+      reference_urls: [],
+    },
+  ]);
+  assert.equal(
+    findSupportingQuote("Under 2 seconds LCP on 4G mobile.", specificTexts),
+    "Under 2 seconds LCP on 4G mobile."
+  );
+});

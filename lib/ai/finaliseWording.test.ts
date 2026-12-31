@@ -108,3 +108,100 @@ test("flags invented numbers or missing confirmed requirements", () => {
   const err = validateFinaliseWordingSemantics(SAMPLE_INPUT, invalid);
   assert.ok(err && err.includes("99"));
 });
+
+test("keeps vague items out of Scope/Deliverables and orders Open items vague -> unclear -> missing", () => {
+  const input: FinaliseWordingInput = {
+    projectName: "Modern Bakery Site",
+    clientName: null,
+    overview: "Website with email registration and payment integration.",
+    requirements: [
+      {
+        id: "uuid-m",
+        req_key: "R4",
+        kind: "deadline",
+        description: "Launch deadline",
+        category: "missing",
+        scope_outcome: "active",
+        evidence_quote: null,
+        evidence_source: "original",
+        is_new_scope: false,
+      },
+      {
+        id: "uuid-u",
+        req_key: "R3",
+        kind: "feature",
+        description: "Payment integration",
+        category: "unclear",
+        scope_outcome: "active",
+        evidence_quote: "payment integration",
+        evidence_source: "original",
+        is_new_scope: false,
+      },
+      {
+        id: "uuid-v",
+        req_key: "R2",
+        kind: "constraint",
+        description: "Fast performance",
+        category: "vague",
+        scope_outcome: "active",
+        evidence_quote: "fast",
+        evidence_source: "original",
+        is_new_scope: false,
+      },
+      {
+        id: "uuid-c",
+        req_key: "R1",
+        kind: "feature",
+        description: "Customer email registration",
+        category: "confirmed",
+        scope_outcome: "active",
+        evidence_quote: "register with email",
+        evidence_source: "original",
+        is_new_scope: false,
+      },
+    ],
+  };
+
+  // Placing a vague item under Scope must fail semantic validation
+  const badOutput: FinaliseWordingOutput = {
+    title: "Modern Bakery Site",
+    summary: "Bakery site.",
+    sections: [
+      {
+        heading: "Scope",
+        items: [
+          { text: "Customer email registration.", requirement_ids: ["R1"] },
+          { text: "Fast performance.", requirement_ids: ["R2"] },
+        ],
+      },
+    ],
+  };
+  assert.match(validateFinaliseWordingSemantics(input, badOutput) ?? "", /vague/i);
+
+  // Valid output orders Open items strictly: vague -> unclear -> missing
+  const goodOutput: FinaliseWordingOutput = {
+    title: "Modern Bakery Site",
+    summary: "Website with email registration.",
+    sections: [
+      {
+        heading: "Scope",
+        items: [{ text: "Customer email registration.", requirement_ids: ["R1"] }],
+      },
+      {
+        heading: "Open items",
+        items: [
+          { text: "To be confirmed: Launch deadline.", requirement_ids: ["R4"] },
+          { text: "To be confirmed: Payment integration.", requirement_ids: ["R3"] },
+          { text: "To be confirmed: Fast performance.", requirement_ids: ["R2"] },
+        ],
+      },
+    ],
+  };
+  assert.equal(validateFinaliseWordingSemantics(input, goodOutput), null);
+  const normalized = normalizeFinaliseWordingContent(input, goodOutput);
+  const openSection = normalized.sections.find((s) => s.heading === "Open items");
+  assert.deepEqual(
+    openSection?.items.map((i) => i.req_key),
+    ["R2", "R3", "R4"]
+  );
+});

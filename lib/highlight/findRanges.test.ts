@@ -128,3 +128,18 @@ test("sample request highlights six phrases and preserves byte-identical concate
   const highlighted = result.segments.filter((s) => s.requirementIds.length > 0);
   assert.equal(highlighted.length, 6);
 });
+
+test("overlap precedence ranks vague > unclear > confirmed", () => {
+  const text = "Build a modern, fast website with payment integration.";
+  const result = findRanges(text, [
+    { requirementId: "R1", quote: "modern, fast website", category: "confirmed" },
+    { requirementId: "R2", quote: "modern, fast", category: "unclear" },
+    { requirementId: "R3", quote: "fast", category: "vague" },
+  ]);
+
+  assert.deepEqual(result.unmatchedIds, []);
+  assert.equal(result.segments.map((s) => s.text).join(""), text);
+  assert.equal(result.segments.find((s) => s.text === "fast")?.category, "vague");
+  assert.equal(result.segments.find((s) => s.text === "modern, ")?.category, "unclear");
+  assert.equal(result.segments.find((s) => s.text === " website")?.category, "confirmed");
+});

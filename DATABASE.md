@@ -142,7 +142,7 @@ create table requirements (
                      check (kind in ('feature','deliverable','constraint','deadline','responsibility','decision')),
   description        text not null,
   category           text not null             -- classification only
-                     check (category in ('confirmed','unclear','missing')),
+                     check (category in ('confirmed','vague','unclear','missing')),
   evidence_quote     text,                     -- null for missing
   evidence_source    text not null default 'original'
                      check (evidence_source in ('original','client_response','builder')),
@@ -460,6 +460,8 @@ select
      where r.project_id = p.id and r.category = 'unclear' and r.scope_outcome = 'active') as unclear_count,
   (select count(*) from requirements r
      where r.project_id = p.id and r.category = 'missing' and r.scope_outcome = 'active') as missing_count,
+  (select count(*) from requirements r
+     where r.project_id = p.id and r.category = 'vague' and r.scope_outcome = 'active')   as vague_count,
   (select count(*) from change_proposals cp
      where cp.project_id = p.id and cp.status = 'pending')                                  as pending_changes,
   (select count(*) from share_links sl

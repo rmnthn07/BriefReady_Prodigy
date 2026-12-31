@@ -194,6 +194,7 @@ export default function OverviewView({
 
   const reqTotal =
     stats.requirementCounts.confirmed +
+    stats.requirementCounts.vague +
     stats.requirementCounts.unclear +
     stats.requirementCounts.missing;
 
@@ -203,6 +204,12 @@ export default function OverviewView({
       count: stats.requirementCounts.confirmed,
       pct: reqTotal > 0 ? stats.requirementCounts.confirmed / reqTotal : 0,
       color: "#86bd96",
+    },
+    {
+      label: "Vague",
+      count: stats.requirementCounts.vague,
+      pct: reqTotal > 0 ? stats.requirementCounts.vague / reqTotal : 0,
+      color: "#9c82c9",
     },
     {
       label: "Unclear",

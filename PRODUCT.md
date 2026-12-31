@@ -21,7 +21,7 @@ Turn vague client requests into an evidence-backed project brief that both the b
 
 ## Positioning
 
-- **Verbatim evidence:** Every Confirmed or Unclear requirement carries a verbatim quote from the original request; Missing items carry none and stay out of agreed scope until resolved.
+- **Verbatim evidence:** Every Confirmed, Vague, or Unclear requirement carries a verbatim quote from the original request; Missing items carry none and stay out of agreed scope until resolved. Vague items also stay out of agreed scope and deliverables under Open items ("To be confirmed") until clarified with measurable specifics and accepted by the builder.
 - **Builder-directed AI:** AI drafts questions and proposes reconciliation changes (clarification, addition, modification, rejection), but nothing is applied until the builder accepts.
 - **Deterministic mutual approval:** A brief becomes Final only when backend code verifies both builder and client have approved that exact version.
 
@@ -36,7 +36,7 @@ Turn vague client requests into an evidence-backed project brief that both the b
 
 ## Capabilities and Constraints
 
-- **Confirmed P0 scope:** Shared-password builder auth (httpOnly session cookie); immutable original request; AI analysis (Confirmed / Unclear / Missing, verbatim quotes, vague terms, open decisions); manual requirement editing; AI-drafted or manual questions; 32-byte SHA-256 hashed client tokens; AI reconciliation with snapshots before apply; Final Brief wording pass, versioning, locking, reopen; server-side Markdown and print-stylesheet PDF export gated to Final versions.
+- **Confirmed P0 scope:** Shared-password builder auth (httpOnly session cookie); immutable original request; AI analysis (Confirmed / Vague / Unclear / Missing, verbatim quotes, vague terms, open decisions — with Vague > Unclear tie-break); manual requirement editing; AI-drafted or manual questions (Vague defaults to High priority and asks for measurable targets/examples); 32-byte SHA-256 hashed client tokens; AI reconciliation with snapshots before apply; Final Brief wording pass (Vague items under Open items only, ordered Vague → Unclear → Missing, allowed with warning), versioning, locking, reopen; server-side Markdown and print-stylesheet PDF export gated to Final versions.
 - **Out of scope for MVP:** Teams/roles, real-time collaboration, audio transcription, cost/timeline estimation, e-signatures, notifications, PM integrations, multiple AI agents, analytics dashboards, enterprise VCS.
 - **Non-negotiable rules:** Never invent requirements or present assumptions as confirmed; original request is never modified; Missing items never enter agreed scope until resolved; AI failures never mutate existing data; client endpoints return only allow-listed fields (no internal IDs, classifications, or builder notes); viewing/downloading never counts as approval.
 
@@ -53,7 +53,7 @@ Turn vague client requests into an evidence-backed project brief that both the b
 
 ## Product Principles
 
-1. **Evidence before assumption:** Ground every confirmed or unclear requirement in the client's exact words and surface missing information explicitly.
+1. **Evidence before assumption:** Ground every confirmed, vague, or unclear requirement in the client's exact words and surface missing information explicitly.
 2. **Builder decides, AI proposes:** Keep AI in an assistive role—drafting and proposing—while the builder retains full editorial and approval control.
 3. **Immutable audit trail:** Preserve the original request untouched and snapshot the brief before any applied change.
 4. **Strict client boundary:** Keep the client portal frictionless (no login) while exposing only allow-listed, client-appropriate fields.

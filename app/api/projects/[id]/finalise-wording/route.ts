@@ -131,6 +131,17 @@ export async function POST(
     }
 
     const brief = rpcRes.data as FinalBriefRow;
+    const openVagueCount = bundle.requirements.filter(
+      (r) => r.scope_outcome === 'active' && r.category === 'vague'
+    ).length;
+    const warnings =
+      openVagueCount > 0
+        ? [
+            openVagueCount === 1
+              ? '1 vague item remains under Open items as "To be confirmed".'
+              : `${openVagueCount} vague items remain under Open items as "To be confirmed".`,
+          ]
+        : [];
 
     await logProjectEvent({
       projectId: bundle.project.id,
@@ -139,7 +150,7 @@ export async function POST(
       detail: { version: brief.version, brief_id: brief.id },
     });
 
-    return NextResponse.json({ brief }, { status: 201 });
+    return NextResponse.json({ brief, warnings }, { status: 201 });
   } catch (error) {
     if (error instanceof AiValidationError) {
       return NextResponse.json(

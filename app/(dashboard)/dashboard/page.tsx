@@ -37,6 +37,7 @@ export default async function DashboardPage() {
       },
       requirementCounts: {
         confirmed: 0,
+        vague: 0,
         unclear: 0,
         missing: 0,
       },

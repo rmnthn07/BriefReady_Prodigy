@@ -146,9 +146,11 @@ export default function ProjectsView({
         case "pending":
           return (
             Number(b.pending_changes) +
+            Number(b.vague_count ?? 0) +
             Number(b.unclear_count) +
             Number(b.missing_count) -
             (Number(a.pending_changes) +
+              Number(a.vague_count ?? 0) +
               Number(a.unclear_count) +
               Number(a.missing_count))
           );
@@ -416,10 +418,12 @@ export default function ProjectsView({
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5">
           {filtered.map((p) => {
             const confirmed = Number(p.confirmed_count ?? 0);
+            const vague = Number(p.vague_count ?? 0);
             const unclear = Number(p.unclear_count ?? 0);
             const missing = Number(p.missing_count ?? 0);
-            const total = confirmed + unclear + missing;
+            const total = confirmed + vague + unclear + missing;
             const cPct = total > 0 ? (confirmed / total) * 100 : 0;
+            const vPct = total > 0 ? (vague / total) * 100 : 0;
             const uPct = total > 0 ? (unclear / total) * 100 : 0;
             const mPct = total > 0 ? (missing / total) * 100 : 0;
 
@@ -448,7 +452,7 @@ export default function ProjectsView({
                             <>
                               <span>{confirmed} confirmed</span>
                               <span>
-                                {unclear} unclear · {missing} missing
+                                {vague > 0 ? `${vague} vague · ` : ""}{unclear} unclear · {missing} missing
                               </span>
                             </>
                           ) : (
@@ -462,6 +466,12 @@ export default function ProjectsView({
                                 <div
                                   className="h-full bg-[#86bd96]"
                                   style={{ width: `${cPct}%` }}
+                                />
+                              ) : null}
+                              {vPct > 0 ? (
+                                <div
+                                  className="h-full bg-[#9c82c9]"
+                                  style={{ width: `${vPct}%` }}
                                 />
                               ) : null}
                               {uPct > 0 ? (

@@ -21,7 +21,7 @@ const editSchema = z.object({
 }).strict();
 const reclassifySchema = z.object({
   action: z.literal('reclassify'),
-  category: z.enum(['confirmed', 'unclear', 'missing']),
+  category: z.enum(['confirmed', 'vague', 'unclear', 'missing']),
 }).strict();
 const flagSchema = z.object({ flagged: z.boolean() }).strict();
 const patchSchema = z.union([flagSchema, editSchema, reclassifySchema]);

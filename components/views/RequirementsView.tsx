@@ -18,6 +18,7 @@ import { cn } from "@/lib/cn";
 type FilterChip =
   | "all"
   | "confirmed"
+  | "vague"
   | "unclear"
   | "missing"
   | "new_scope"
@@ -66,6 +67,8 @@ function getStatusBadge(r: BuilderRequirementItem): {
   switch (r.category) {
     case "confirmed":
       return { label: "Confirmed", className: "bg-[#dff0e4] text-[#2f7a4d]" };
+    case "vague":
+      return { label: "Vague", className: "bg-[#ece7f7] text-[#5c438a]" };
     case "unclear":
       return { label: "Unclear", className: "bg-sand/60 text-ink" };
     case "missing":
@@ -129,6 +132,7 @@ export default function RequirementsView({
 
   const counts = useMemo(() => {
     let confirmed = 0;
+    let vague = 0;
     let unclear = 0;
     let missing = 0;
     let newScope = 0;
@@ -139,6 +143,7 @@ export default function RequirementsView({
         notRequired += 1;
       } else if (r.scope_outcome === "active") {
         if (r.category === "confirmed") confirmed += 1;
+        else if (r.category === "vague") vague += 1;
         else if (r.category === "unclear") unclear += 1;
         else if (r.category === "missing") missing += 1;
       }
@@ -149,6 +154,7 @@ export default function RequirementsView({
 
     return {
       confirmed,
+      vague,
       unclear,
       missing,
       newScope,
@@ -164,6 +170,12 @@ export default function RequirementsView({
         label: "Confirmed",
         n: counts.confirmed,
         color: "#86bd96",
+      },
+      {
+        key: "vague" as const,
+        label: "Vague",
+        n: counts.vague,
+        color: "#9c82c9",
       },
       {
         key: "unclear" as const,
@@ -199,6 +211,8 @@ export default function RequirementsView({
       switch (chip) {
         case "confirmed":
           return r.scope_outcome === "active" && r.category === "confirmed";
+        case "vague":
+          return r.scope_outcome === "active" && r.category === "vague";
         case "unclear":
           return r.scope_outcome === "active" && r.category === "unclear";
         case "missing":
@@ -342,9 +356,10 @@ export default function RequirementsView({
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:gap-4 xl:grid-cols-4">
           {recentProjects.slice(0, 8).map((p) => {
             const confirmed = Number(p.confirmed_count ?? 0);
+            const vague = Number(p.vague_count ?? 0);
             const unclear = Number(p.unclear_count ?? 0);
             const missing = Number(p.missing_count ?? 0);
-            const total = confirmed + unclear + missing;
+            const total = confirmed + vague + unclear + missing;
             const confirmedPct =
               total > 0 ? Math.round((confirmed / total) * 100) : 0;
 
