@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import Link from "next/link";
+import { TransitionLink as Link, useTransition } from "@/components/TransitionProvider";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import {
@@ -73,6 +73,7 @@ export default function ProjectsView({
   initialOpenNew?: boolean;
 }) {
   const router = useRouter();
+  const { go } = useTransition();
   const [projects, setProjects] =
     useState<BuilderDashboardProjectRow[]>(initialProjects);
   const [tab, setTab] = useState<TabValue>("all");
@@ -240,8 +241,7 @@ export default function ProjectsView({
       }
 
       setModalOpen(false);
-      router.push(`/projects/${data.project.id}`);
-      router.refresh();
+      go(`/projects/${data.project.id}`);
     } catch {
       setCreateError("Network error while creating project.");
       setCreating(false);

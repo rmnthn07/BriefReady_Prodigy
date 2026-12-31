@@ -27,13 +27,16 @@ begin
 end $$;
 
 alter table public.requirements
+  drop constraint if exists requirements_category_check;
+
+alter table public.requirements
   add constraint requirements_category_check
   check (category in ('confirmed', 'vague', 'unclear', 'missing'));
 
 -- Note: requirements_evidence_rule already enforces that every category <> 'missing'
 -- (including 'vague') carries a non-null evidence_quote unless evidence_source = 'builder'.
 
--- 2. Append vague_count to builder_dashboard_projects view (additive column at end).
+-- 2. Append vague_count to builder_dashboard_projects view (preserving post-002 columns & order).
 create or replace view public.builder_dashboard_projects as
 select
   p.id            as project_id,
@@ -52,15 +55,16 @@ select
      where r.project_id = p.id and r.category = 'missing' and r.scope_outcome = 'active')   as missing_count,
   (select count(*) from change_proposals cp
      where cp.project_id = p.id and cp.status = 'pending')                                  as pending_changes,
-  (select count(*) from share_links sl
-     where sl.project_id = p.id and sl.kind = 'questions'
-       and sl.submitted_at is null and not sl.revoked)                                      as awaiting_client_answers,
+  (select count(*) from question_rounds qr
+     where qr.project_id = p.id and qr.status = 'sent')                                     as awaiting_client_answers,
   (select fb.version from final_briefs fb
      where fb.project_id = p.id and fb.status <> 'superseded')                              as active_brief_version,
   (select fb.status from final_briefs fb
      where fb.project_id = p.id and fb.status <> 'superseded')                              as active_brief_status,
   (select count(*) from requirements r
      where r.project_id = p.id and r.category = 'confirmed' and r.scope_outcome = 'active') as confirmed_count,
+  (select count(*) from final_briefs fb
+     where fb.project_id = p.id and fb.status = 'shared')                                   as shared_draft_count,
   (select count(*) from requirements r
      where r.project_id = p.id and r.category = 'vague' and r.scope_outcome = 'active')     as vague_count
 from projects p

@@ -2,13 +2,19 @@
 
 import { useEffect, useState } from 'react';
 import { AlertCircle, Check, Copy, Link2, RefreshCw, Send, X } from 'lucide-react';
+import { ClientMessageComposer } from '@/components/workspace/ClientMessageComposer';
 import type { QuestionRoundRow, QuestionRow } from '@/lib/db/types';
 
 interface SendQuestionsModalProps {
   open: boolean;
   projectId: string;
+  projectName?: string;
   clientName: string | null;
+  clientEmail?: string | null;
+  clientPhone?: string | null;
+  builderName?: string | null;
   round: (QuestionRoundRow & { questions: QuestionRow[] }) | null;
+  latestSentRound?: (QuestionRoundRow & { questions: QuestionRow[] }) | null;
   latestSentRoundNo?: number | null;
   onPortalLinkCreated: () => void;
   onRoundSent: (updatedRound: QuestionRoundRow) => void;
@@ -29,8 +35,13 @@ function formatCreatedDate(iso: string | null): string | null {
 export function SendQuestionsModal({
   open,
   projectId,
+  projectName = '',
   clientName,
+  clientEmail = null,
+  clientPhone = null,
+  builderName = null,
   round,
+  latestSentRound = null,
   latestSentRoundNo = null,
   onPortalLinkCreated,
   onRoundSent,
@@ -109,7 +120,8 @@ export function SendQuestionsModal({
   if (!open) return null;
 
   const isSent = sentRound !== null || !activeRound;
-  const displayRoundNo = activeRound?.round_no ?? latestSentRoundNo;
+  const messageRound = sentRound ?? latestSentRound ?? null;
+  const displayRoundNo = activeRound?.round_no ?? messageRound?.round_no ?? latestSentRoundNo;
   const questionCount = activeRound?.questions.length ?? 0;
   const createdDateLabel = formatCreatedDate(existingCreatedAt);
 
@@ -230,7 +242,7 @@ export function SendQuestionsModal({
       aria-modal="true"
       aria-labelledby="send-questions-title"
     >
-      <div className="w-full max-w-[480px] rounded-t-[28px] border border-line bg-white px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 shadow-xl sm:rounded-[24px] sm:p-6">
+      <div className="max-h-[90dvh] w-full max-w-[580px] overflow-y-auto rounded-t-[28px] border border-line bg-white px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 shadow-xl sm:rounded-[24px] sm:p-6">
         <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-muted/40 sm:hidden" />
         <div className="flex items-start justify-between gap-4">
           <div>
@@ -353,6 +365,21 @@ export function SendQuestionsModal({
                 )}
               </div>
             )}
+
+            {messageRound ? (
+              <ClientMessageComposer
+                projectId={projectId}
+                roundId={messageRound.id}
+                roundNo={messageRound.round_no}
+                projectName={projectName}
+                clientName={clientName}
+                clientEmail={clientEmail}
+                clientPhone={clientPhone}
+                builderName={builderName}
+                questions={messageRound.questions}
+                portalUrl={linkUrl}
+              />
+            ) : null}
           </div>
         )}
 

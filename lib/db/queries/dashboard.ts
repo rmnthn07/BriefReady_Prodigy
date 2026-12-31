@@ -71,7 +71,13 @@ export interface InsightsRawData {
 
 export interface WorkspaceProjectBundle {
   project: ProjectRow;
-  client: { id: string; name: string; company: string | null } | null;
+  client: {
+    id: string;
+    name: string;
+    company: string | null;
+    email?: string | null;
+    phone?: string | null;
+  } | null;
   requirements: RequirementRow[];
   requirementUsage: Record<string, boolean>;
   questionRounds: Array<QuestionRoundRow & { questions: QuestionRow[] }>;
@@ -468,7 +474,7 @@ export async function getWorkspaceProjectBundle(
     project.client_id
       ? db
           .from('clients')
-          .select('id, name, company')
+          .select('id, name, company, email, phone')
           .eq('id', project.client_id)
           .eq('builder_id', builderId)
           .maybeSingle()
@@ -562,6 +568,8 @@ export async function getWorkspaceProjectBundle(
         id: string;
         name: string;
         company: string | null;
+        email?: string | null;
+        phone?: string | null;
       } | null) ?? null,
     requirements,
     requirementUsage,

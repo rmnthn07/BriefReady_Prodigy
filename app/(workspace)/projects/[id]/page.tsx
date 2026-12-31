@@ -51,6 +51,7 @@ export default async function ProjectWorkspacePage({
       bundle={bundle}
       initialTab={normalizeWorkspaceTab(sp.tab)}
       unreadNotificationsCount={unreadNotificationsCount}
+      builderName={builder.display_name}
       error={error}
     />
   );

@@ -7,6 +7,8 @@ import {
   Space_Grotesk,
 } from "next/font/google";
 import "./globals.css";
+import AmbientSnow from "@/components/snow/AmbientSnow";
+import TransitionProvider from "@/components/TransitionProvider";
 
 const dmSans = DM_Sans({
   subsets: ["latin"],
@@ -78,7 +80,12 @@ export default function RootLayout({
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
-      <body className="font-sans antialiased">{children}</body>
+      <body className="font-sans antialiased">
+        <TransitionProvider>
+          <AmbientSnow />
+          {children}
+        </TransitionProvider>
+      </body>
     </html>
   );
 }

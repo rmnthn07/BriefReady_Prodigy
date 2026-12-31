@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import Link from "next/link";
+import { TransitionLink as Link } from "@/components/TransitionProvider";
 import { AnimatePresence, motion } from "motion/react";
 import {
   Archive,

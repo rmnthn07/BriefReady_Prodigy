@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
+import { TransitionLink as Link, useTransition } from "@/components/TransitionProvider";
 import { useRouter } from "next/navigation";
 import gsap from "gsap";
 import { Download, FileCheck2, FolderKanban, ListFilter } from "lucide-react";
@@ -94,6 +94,7 @@ export default function RequirementsView({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const router = useRouter();
+  const { go } = useTransition();
   const play = useRevealed();
 
   const [chip, setChip] = useState<FilterChip>("all");
@@ -523,7 +524,7 @@ export default function RequirementsView({
                       <tr
                         key={r.id}
                         onClick={() =>
-                          router.push(`/projects/${r.project_id}?req=${r.id}`)
+                          go(`/projects/${r.project_id}?req=${r.id}`)
                         }
                         className="cursor-pointer border-b border-line/70 transition-colors last:border-0 hover:bg-tray/60"
                       >

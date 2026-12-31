@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { TransitionLink as Link } from "@/components/TransitionProvider";
 import { AlertCircle, ChevronLeft } from "lucide-react";
 import Card from "@/components/ui/Card";
 

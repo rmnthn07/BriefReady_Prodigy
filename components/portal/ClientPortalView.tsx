@@ -452,7 +452,7 @@ export function ClientPortalView({
   return (
     <div
       className={cn(
-        'portal-page-fade portal-shell grid min-h-dvh w-full bg-[#F1F4F1] font-bricolage text-[#16263A] selection:bg-[#2B3FD6]/15 selection:text-[#16263A]',
+        'portal-page-fade portal-shell relative z-10 grid min-h-dvh w-full bg-[#F1F4F1]/45 font-bricolage text-[#16263A] selection:bg-[#2B3FD6]/15 selection:text-[#16263A]',
         railOpen && 'portal-shell-open'
       )}
     >

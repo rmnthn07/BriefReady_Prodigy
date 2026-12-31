@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { TransitionLink as Link } from '@/components/TransitionProvider';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { AlertCircle, ChevronLeft } from 'lucide-react';

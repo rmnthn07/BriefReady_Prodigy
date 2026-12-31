@@ -1,8 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { TransitionLink as Link, useTransition } from '@/components/TransitionProvider';
 import { Check, ChevronLeft, Pencil, X } from 'lucide-react';
 import type {
   ChangeProposalRow,
@@ -45,7 +44,7 @@ export function ChangeReviewClient({
   requirements,
   alreadyApplied,
 }: ChangeReviewClientProps) {
-  const router = useRouter();
+  const { go } = useTransition();
   const [proposals, setProposals] = useState<ChangeProposalRow[]>(initialProposals);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draftText, setDraftText] = useState('');
@@ -151,8 +150,7 @@ export function ChangeReviewClient({
       if (!res.ok) {
         throw new Error(data.error ?? 'Unable to apply changes.');
       }
-      router.push(`/projects/${projectId}?tab=updated`);
-      router.refresh();
+      go(`/projects/${projectId}?tab=updated`);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to apply changes.');
       setApplying(false);

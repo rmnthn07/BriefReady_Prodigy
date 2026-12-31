@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import { TransitionLink as Link } from "@/components/TransitionProvider";
 import { useRouter } from "next/navigation";
 import {
   ArrowUpRight,

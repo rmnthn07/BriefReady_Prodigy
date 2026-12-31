@@ -1,8 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { TransitionLink as Link, useTransition } from '@/components/TransitionProvider';
 import { ArrowUp, ArrowUpRight, AudioLines, FileText, Image as ImageIcon, Mic, Plus, X } from 'lucide-react';
 import BoxLoader from '@/components/ui/box-loader';
 import Logo from '@/components/Logo';
@@ -116,7 +115,7 @@ function deriveProjectName(requestText: string): string {
 }
 
 export default function WinterPromptScene() {
-  const router = useRouter();
+  const { go } = useTransition();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const promptBoxRef = useRef<HTMLDivElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
@@ -548,7 +547,7 @@ export default function WinterPromptScene() {
         // ignore
       }
 
-      router.push(`/projects/${data.project.id}`);
+      go(`/projects/${data.project.id}`);
     } catch (err) {
       setIsCreating(false);
       setCreateError(

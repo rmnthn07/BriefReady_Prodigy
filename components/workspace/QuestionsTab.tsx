@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { AlertCircle, ArrowDown, ArrowUp, Trash2, X } from 'lucide-react';
 import type { AnswerType, QuestionPriority, QuestionRow, QuestionRoundRow, RequirementRow } from '@/lib/db';
 import ClientQuestionView from '@/components/questions/ClientQuestionView';
+import { ClientMessageComposer } from '@/components/workspace/ClientMessageComposer';
 import { cn } from '@/lib/cn';
 import { findRanges } from '@/lib/highlight/findRanges';
 
@@ -12,7 +13,7 @@ const initialDraft = (): Draft => ({ text: '', context: '', answerType: 'text', 
 const field = 'w-full rounded-lg border border-line bg-white px-3 py-2.5 text-[16px] text-ink outline-none focus:border-ink/40 focus:ring-2 focus:ring-ink/10 md:text-[12px]';
 const chip = 'rounded-full bg-tray px-2.5 py-1 text-[10px] font-medium text-muted';
 
-export default function QuestionsTab({ projectId, originalRequest, requirements, rounds, askAboutId, onDismissAsk, onRoundsChange, onRequirementFlagged }: { projectId: string; originalRequest: string; requirements: RequirementRow[]; rounds: Round[]; askAboutId: string | null; onDismissAsk: () => void; onRoundsChange: (rounds: Round[]) => void; onRequirementFlagged: (id: string) => void }) {
+export default function QuestionsTab({ projectId, projectName = '', clientName = null, clientEmail = null, clientPhone = null, builderName = null, originalRequest, requirements, rounds, askAboutId, onDismissAsk, onRoundsChange, onRequirementFlagged }: { projectId: string; projectName?: string; clientName?: string | null; clientEmail?: string | null; clientPhone?: string | null; builderName?: string | null; originalRequest: string; requirements: RequirementRow[]; rounds: Round[]; askAboutId: string | null; onDismissAsk: () => void; onRoundsChange: (rounds: Round[]) => void; onRequirementFlagged: (id: string) => void }) {
   const [requirementId, setRequirementId] = useState<string | null>(null);
   const [editing, setEditing] = useState<QuestionRow | null>(null);
   const [intent, setIntent] = useState('');
@@ -28,6 +29,7 @@ export default function QuestionsTab({ projectId, originalRequest, requirements,
   const [cardErrors, setCardErrors] = useState<Record<string, string>>({});
   const [listError, setListError] = useState<string | null>(null);
   const [expandedHistoryIds, setExpandedHistoryIds] = useState<Record<string, boolean>>({});
+  const [expandedMessageIds, setExpandedMessageIds] = useState<Record<string, boolean>>({});
   const current = rounds.find((round) => round.status === 'draft');
   const history = rounds.filter((round) => round.status !== 'draft');
   const requirement = requirements.find((item) => item.id === requirementId) ?? null;
@@ -135,7 +137,48 @@ export default function QuestionsTab({ projectId, originalRequest, requirements,
       ) : (
         <h2 className="text-[13px] font-semibold text-ink">{title}</h2>
       )}
-      {!isCollapsed && round.questions.map((question, index) => { const linked = requirements.find((r) => r.id === question.requirement_id); const confirmingDelete = confirmDeleteId === question.id; const cardError = cardErrors[question.id]; return <article key={question.id} className="rounded-xl border border-line bg-white p-4"><div className="flex flex-col gap-3 sm:flex-row sm:items-start"><div className="min-w-0 flex-1"><h3 className="text-[14px] font-semibold leading-snug text-ink sm:text-[13px]">{question.text}</h3><p className="mt-2 text-[12px] leading-relaxed text-muted sm:text-[11px]">{linked ? <><strong className="font-semibold text-ink">{linked.req_key}</strong> · {linked.description}</> : 'Requirement unavailable'}</p><div className="mt-3 flex flex-wrap gap-1.5"><span className={chip}>{question.priority[0].toUpperCase() + question.priority.slice(1)} priority</span><span className={chip}>{question.is_required ? 'Required' : 'Optional'}</span><span className={chip}>{question.source === 'ai' ? 'AI' : 'Manual'}</span></div></div>{!readOnly ? <div className="flex shrink-0 items-center justify-end gap-1 border-t border-line pt-2 sm:border-t-0 sm:pt-0"><button type="button" onClick={() => void move(round, index, -1)} aria-label="Move question up" disabled={index === 0} className="grid h-11 w-11 place-items-center rounded-lg text-muted hover:bg-tray disabled:opacity-30 sm:h-8 sm:w-8"><ArrowUp size={15}/></button><button type="button" onClick={() => void move(round, index, 1)} aria-label="Move question down" disabled={index === round.questions.length - 1} className="grid h-11 w-11 place-items-center rounded-lg text-muted hover:bg-tray disabled:opacity-30 sm:h-8 sm:w-8"><ArrowDown size={15}/></button><button type="button" onClick={() => openEdit(question)} className="min-h-[44px] rounded-lg px-3 py-1.5 text-[12px] font-medium text-ink hover:bg-tray sm:min-h-0 sm:px-2 sm:text-[11px]">Edit</button><button type="button" onClick={() => { setConfirmDeleteId(confirmingDelete ? null : question.id); setCardErrors((c) => ({ ...c, [question.id]: '' })); }} className="min-h-[44px] rounded-lg px-3 py-1.5 text-[12px] font-medium text-muted hover:bg-tray sm:min-h-0 sm:px-2 sm:text-[11px]">Delete</button></div> : null}</div>{confirmingDelete ? <div role="alertdialog" aria-label="Confirm deletion" className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-tray px-3 py-2.5"><span className="text-[12px] font-medium text-ink sm:text-[11px]">Delete this question?</span><div className="flex items-center gap-2"><button type="button" disabled={deletingId === question.id} onClick={() => setConfirmDeleteId(null)} className="min-h-[40px] rounded-lg px-3 py-1 text-[12px] font-medium text-muted hover:bg-white disabled:opacity-50 sm:min-h-0 sm:text-[10px]">Cancel</button><button type="button" disabled={deletingId === question.id} onClick={() => void remove(question)} className="inline-flex min-h-[40px] items-center gap-1 rounded-lg bg-ink px-3.5 py-1 text-[12px] font-semibold text-white disabled:opacity-50 sm:min-h-0 sm:text-[10px]"><Trash2 size={12} />{deletingId === question.id ? 'Deleting…' : 'Delete'}</button></div></div> : null}{cardError ? <p role="alert" className="mt-2 flex items-center gap-1.5 text-[11px] text-ink"><AlertCircle size={13} className="shrink-0 text-muted" />{cardError}</p> : null}</article>; })}</section>;
+      {!isCollapsed && round.questions.map((question, index) => { const linked = requirements.find((r) => r.id === question.requirement_id); const confirmingDelete = confirmDeleteId === question.id; const cardError = cardErrors[question.id]; return <article key={question.id} className="rounded-xl border border-line bg-white p-4"><div className="flex flex-col gap-3 sm:flex-row sm:items-start"><div className="min-w-0 flex-1"><h3 className="text-[14px] font-semibold leading-snug text-ink sm:text-[13px]">{question.text}</h3><p className="mt-2 text-[12px] leading-relaxed text-muted sm:text-[11px]">{linked ? <><strong className="font-semibold text-ink">{linked.req_key}</strong> · {linked.description}</> : 'Requirement unavailable'}</p><div className="mt-3 flex flex-wrap gap-1.5"><span className={chip}>{question.priority[0].toUpperCase() + question.priority.slice(1)} priority</span><span className={chip}>{question.is_required ? 'Required' : 'Optional'}</span><span className={chip}>{question.source === 'ai' ? 'AI' : 'Manual'}</span></div></div>{!readOnly ? <div className="flex shrink-0 items-center justify-end gap-1 border-t border-line pt-2 sm:border-t-0 sm:pt-0"><button type="button" onClick={() => void move(round, index, -1)} aria-label="Move question up" disabled={index === 0} className="grid h-11 w-11 place-items-center rounded-lg text-muted hover:bg-tray disabled:opacity-30 sm:h-8 sm:w-8"><ArrowUp size={15}/></button><button type="button" onClick={() => void move(round, index, 1)} aria-label="Move question down" disabled={index === round.questions.length - 1} className="grid h-11 w-11 place-items-center rounded-lg text-muted hover:bg-tray disabled:opacity-30 sm:h-8 sm:w-8"><ArrowDown size={15}/></button><button type="button" onClick={() => openEdit(question)} className="min-h-[44px] rounded-lg px-3 py-1.5 text-[12px] font-medium text-ink hover:bg-tray sm:min-h-0 sm:px-2 sm:text-[11px]">Edit</button><button type="button" onClick={() => { setConfirmDeleteId(confirmingDelete ? null : question.id); setCardErrors((c) => ({ ...c, [question.id]: '' })); }} className="min-h-[44px] rounded-lg px-3 py-1.5 text-[12px] font-medium text-muted hover:bg-tray sm:min-h-0 sm:px-2 sm:text-[11px]">Delete</button></div> : null}</div>{confirmingDelete ? <div role="alertdialog" aria-label="Confirm deletion" className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-tray px-3 py-2.5"><span className="text-[12px] font-medium text-ink sm:text-[11px]">Delete this question?</span><div className="flex items-center gap-2"><button type="button" disabled={deletingId === question.id} onClick={() => setConfirmDeleteId(null)} className="min-h-[40px] rounded-lg px-3 py-1 text-[12px] font-medium text-muted hover:bg-white disabled:opacity-50 sm:min-h-0 sm:text-[10px]">Cancel</button><button type="button" disabled={deletingId === question.id} onClick={() => void remove(question)} className="inline-flex min-h-[40px] items-center gap-1 rounded-lg bg-ink px-3.5 py-1 text-[12px] font-semibold text-white disabled:opacity-50 sm:min-h-0 sm:text-[10px]"><Trash2 size={12} />{deletingId === question.id ? 'Deleting…' : 'Delete'}</button></div></div> : null}{cardError ? <p role="alert" className="mt-2 flex items-center gap-1.5 text-[11px] text-ink"><AlertCircle size={13} className="shrink-0 text-muted" />{cardError}</p> : null}</article>; })}
+      {round.status === 'draft' && round.questions.length > 0 ? (
+        <ClientMessageComposer
+          isDraft
+          projectId={projectId}
+          roundId={round.id}
+          roundNo={round.round_no}
+          projectName={projectName}
+          clientName={clientName}
+          clientEmail={clientEmail}
+          clientPhone={clientPhone}
+          builderName={builderName}
+          questions={round.questions}
+          className="mt-2"
+        />
+      ) : null}
+      {round.status === 'sent' ? (
+        <div className="space-y-2 pt-1">
+          <button
+            type="button"
+            aria-expanded={Boolean(expandedMessageIds[round.id])}
+            onClick={() => setExpandedMessageIds((prev) => ({ ...prev, [round.id]: !prev[round.id] }))}
+            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-line bg-white px-3.5 py-1.5 text-[11.5px] font-medium text-ink shadow-pill transition hover:bg-tray sm:min-h-0"
+          >
+            <span>{expandedMessageIds[round.id] ? 'Hide client message' : 'Client message · WhatsApp / Email'}</span>
+          </button>
+          {expandedMessageIds[round.id] ? (
+            <ClientMessageComposer
+              projectId={projectId}
+              roundId={round.id}
+              roundNo={round.round_no}
+              projectName={projectName}
+              clientName={clientName}
+              clientEmail={clientEmail}
+              clientPhone={clientPhone}
+              builderName={builderName}
+              questions={round.questions}
+            />
+          ) : null}
+        </div>
+      ) : null}
+    </section>;
   }
   return <div className="relative min-h-full space-y-6">
     {listError ? <div role="alert" className="flex items-center justify-between gap-2 rounded-xl border border-line bg-tray px-4 py-3 text-[12px] text-ink"><span className="flex items-center gap-2"><AlertCircle size={14} className="shrink-0 text-muted" />{listError}</span><button type="button" onClick={() => setListError(null)} aria-label="Dismiss notice" className="text-muted hover:text-ink"><X size={14} /></button></div> : null}

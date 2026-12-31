@@ -1,6 +1,6 @@
 "use client";
 import { useMemo, useState } from "react";
-import Link from "next/link";
+import { TransitionLink as Link } from "@/components/TransitionProvider";
 import { useRouter } from "next/navigation";
 import {
   ArrowUpRight,

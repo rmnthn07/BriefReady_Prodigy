@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
+import { TransitionLink as Link } from "@/components/TransitionProvider";
 import { usePathname, useRouter } from "next/navigation";
 import { motion } from "motion/react";
 import {
@@ -102,11 +102,13 @@ export default function WorkspaceShell({
   bundle: initialBundle,
   initialTab,
   unreadNotificationsCount = 0,
+  builderName = null,
   error = null,
 }: {
   bundle: WorkspaceProjectBundle | null;
   initialTab: WorkspaceTab;
   unreadNotificationsCount?: number;
+  builderName?: string | null;
   error?: string | null;
 }) {
   const router = useRouter();
@@ -974,6 +976,11 @@ export default function WorkspaceShell({
             ) : tab === "questions" ? (
               <QuestionsTab
                 projectId={project.id}
+                projectName={project.name}
+                clientName={client?.name ?? null}
+                clientEmail={client?.email ?? null}
+                clientPhone={client?.phone ?? null}
+                builderName={builderName}
                 originalRequest={project.original_request}
                 requirements={requirements}
                 rounds={bundle.questionRounds}
@@ -1149,12 +1156,21 @@ export default function WorkspaceShell({
       <SendQuestionsModal
         open={sendModalOpen}
         projectId={bundle.project.id}
+        projectName={bundle.project.name}
         clientName={client?.name ?? null}
+        clientEmail={client?.email ?? null}
+        clientPhone={client?.phone ?? null}
+        builderName={builderName}
         round={
           (() => {
             const draft = bundle.questionRounds.find((r) => r.status === "draft");
             return draft && draft.questions.length > 0 ? draft : null;
           })()
+        }
+        latestSentRound={
+          [...bundle.questionRounds]
+            .filter((r) => r.status === "sent")
+            .sort((a, b) => b.round_no - a.round_no)[0] ?? null
         }
         latestSentRoundNo={
           [...bundle.questionRounds]

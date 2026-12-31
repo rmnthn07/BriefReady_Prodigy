@@ -3,6 +3,7 @@
 @tailwind utilities;
 
 :root {
+  --blue: #0030ff;
   --color-ink: 20 20 20;
   --color-canvas: 220 219 215;
   --color-frame: 230 229 225;
@@ -14,6 +15,7 @@
 }
 
 .dark {
+  --blue: #ffffff;
   --color-ink: 236 235 230;
   --color-canvas: 20 20 19;
   --color-frame: 25 25 24;
@@ -148,6 +150,13 @@ html.dark .bg-canvas {
 html.dark .bg-frame {
   background-color: #191918 !important;
 }
+/* Semi-transparent frame wrapper so ambient background snow falls visibly behind cards */
+.bg-frame-glass {
+  background-color: rgba(230, 229, 225, 0.35);
+}
+html.dark .bg-frame-glass {
+  background-color: rgba(25, 25, 24, 0.35);
+}
 html.dark .bg-white {
   background-color: #222220 !important;
 }
@@ -275,7 +284,7 @@ html.dark textarea::placeholder {
 
 /* Client Portal warm charcoal dark mode */
 html.dark .portal-shell {
-  background-color: #141413 !important;
+  background-color: rgba(20, 20, 19, 0.45) !important;
   color: #ecebe6 !important;
 }
 html.dark .portal-shell .bg-\[\#F1F4F1\] {

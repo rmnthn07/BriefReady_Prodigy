@@ -11,7 +11,7 @@ import { NAV_ROUTES, resolveNavFromPathname, type NavId } from "@/lib/data";
 import { useSidebarCollapse } from "@/lib/useSidebarCollapse";
 import type { CurrentBuilder } from "@/lib/auth/session";
 import type { NotificationFeed } from "@/lib/db";
-import Link from "next/link";
+import { TransitionLink as Link } from "@/components/TransitionProvider";
 import { AnimatePresence, motion } from "motion/react";
 import {
   BarChart3,
@@ -236,7 +236,7 @@ export default function AppShell({
 
   return (
     <RevealContext.Provider value={revealed}>
-      <div ref={root} className="relative min-h-screen bg-canvas">
+      <div ref={root} className="relative min-h-screen">
         {/* ---------- intro layer ---------- */}
         {!introDone && (
           <>
@@ -263,7 +263,7 @@ export default function AppShell({
           className="relative z-50"
           style={{ clipPath: "circle(0px at 0px 0px)" }}
         >
-          <div className="min-h-dvh rounded-none bg-frame overflow-x-clip lg:mx-3 lg:mt-3 lg:min-h-[calc(100vh-12px)] lg:rounded-t-[32px]">
+          <div className="min-h-dvh rounded-none bg-frame-glass overflow-x-clip lg:mx-3 lg:mt-3 lg:min-h-[calc(100vh-12px)] lg:rounded-t-[32px]">
             <div className="mx-auto flex max-w-[1440px] gap-4 px-4 pb-[calc(5.25rem+env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] sm:px-5 lg:gap-10 lg:px-6 lg:pb-8 lg:pt-5">
               <div className="hidden lg:block">
                 <Sidebar

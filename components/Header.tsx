@@ -1,7 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { TransitionLink as Link, useTransition } from "@/components/TransitionProvider";
 import { AnimatePresence, motion } from "motion/react";
 import { Bell, Plus, Search, X } from "lucide-react";
 import { AnimatedThemeToggler } from "@/components/ui/animated-theme-toggler";
@@ -37,7 +36,7 @@ export default function Header({
   notifications: NotificationFeed;
   builder: CurrentBuilder;
 }) {
-  const router = useRouter();
+  const { go } = useTransition();
   const [query, setQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const [searching, setSearching] = useState(false);
@@ -380,10 +379,10 @@ export default function Header({
               whileTap={{ scale: 0.9 }}
               onClick={() => {
                 if (results.projects[0]) {
-                  router.push(`/projects/${results.projects[0].project_id}`);
+                  go(`/projects/${results.projects[0].project_id}`);
                   setSearchOpen(false);
                 } else if (results.clients[0]) {
-                  router.push("/clients");
+                  go("/clients");
                   setSearchOpen(false);
                 }
               }}
@@ -480,7 +479,7 @@ export default function Header({
           type="button"
           whileHover={{ y: -2 }}
           whileTap={{ scale: 0.92 }}
-          onClick={() => router.push("/projects?new=1")}
+          onClick={() => go("/projects?new=1")}
           title="New project"
           className="grid h-14 w-14 place-items-center rounded-full bg-white shadow-pill"
           aria-label="New project"

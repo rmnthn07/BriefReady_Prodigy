@@ -1,8 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { TransitionLink as Link, useTransition } from '@/components/TransitionProvider';
 import type {
   ChangeProposalRow,
   QuestionRoundRow,
@@ -26,7 +25,7 @@ export function ResponsesTab({
   requirements,
   proposals,
 }: ResponsesTabProps) {
-  const router = useRouter();
+  const { go } = useTransition();
   const [reconciling, setReconciling] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [expandedOlder, setExpandedOlder] = useState<Record<string, boolean>>({});
@@ -65,8 +64,7 @@ export function ResponsesTab({
         }
         throw new Error(data.error ?? 'Unable to reconcile client answers.');
       }
-      router.push(`/projects/${projectId}/review?roundId=${roundId}`);
-      router.refresh();
+      go(`/projects/${projectId}/review?roundId=${roundId}`);
     } catch (err) {
       setError(
         err instanceof Error
