@@ -13,15 +13,15 @@ BriefReady is an AI-assisted project scoping and client alignment platform for s
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)](LICENSE)
 [![Live Demo](https://img.shields.io/badge/Demo-Live_on_Vercel-000000?style=flat-square&logo=vercel&logoColor=white)](https://brief-ready-x-man.vercel.app/)
 
-[Live App](https://brief-ready-x-man.vercel.app/) · [Demo Walkthrough](#judge--demo-walkthrough) · [Architecture](#architecture) · [Installation](#installation) · [API Reference](#api-reference)
+[Live App](https://brief-ready-prodigy.vercel.app/) · [Demo Walkthrough](#judge--demo-walkthrough) · [Architecture](#architecture) · [Installation](#installation) · [API Reference](#api-reference)
 
 ---
 
-**Live App:** [https://brief-ready-x-man.vercel.app/](https://brief-ready-x-man.vercel.app/)
+**Live App:** [https://brief-ready-x-man.vercel.app/](https://brief-ready-prodigy.vercel.app/)
 
 ## Judge & Demo Walkthrough
 
-You can try the live app right away at [https://brief-ready-x-man.vercel.app/](https://brief-ready-x-man.vercel.app/) with no login required. Each browser/device automatically gets its own private anonymous workspace (`briefready_workspace` `httpOnly` cookie) so your projects and progress are saved automatically.
+You can try the live app right away at [https://brief-ready-x-man.vercel.app/](https://brief-ready-prodigy.vercel.app/) with no login required. Each browser/device automatically gets its own private anonymous workspace (`briefready_workspace` `httpOnly` cookie) so your projects and progress are saved automatically.
 
 ### Quick 3-Minute Walkthrough
 
