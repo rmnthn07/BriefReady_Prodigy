@@ -94,6 +94,8 @@ export function FinalBriefTab({
   const [reopening, setReopening] = useState(false);
   const [confirmReopen, setConfirmReopen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [editDirty, setEditDirty] = useState(false);
   const [draftContent, setDraftContent] = useState<FinalBriefContent | null>(
@@ -382,7 +384,7 @@ export function FinalBriefTab({
             aria-label="Brief version"
             value={selectedBrief.id}
             onChange={(e) => setSelectedId(e.target.value)}
-            className="rounded-full border border-line bg-white px-3.5 py-1.5 text-[12px] font-medium text-ink shadow-pill outline-none"
+            className="min-h-[44px] rounded-full border border-line bg-white px-3.5 py-1.5 text-[16px] font-medium text-ink shadow-pill outline-none md:min-h-0 md:text-[12px]"
           >
             {briefs.map((b) => (
               <option key={b.id} value={b.id}>
@@ -438,7 +440,7 @@ export function FinalBriefTab({
                   ? 'Export final brief'
                   : 'Export is available once the brief is Final'
               }
-              className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-3.5 py-1.5 text-[12px] font-medium text-ink shadow-pill transition hover:bg-tray disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-line bg-white px-3.5 py-1.5 text-[12px] font-medium text-ink shadow-pill transition hover:bg-tray disabled:cursor-not-allowed disabled:opacity-50 md:min-h-0"
             >
               <Download className="h-3.5 w-3.5" />
               <span>Export</span>
@@ -525,7 +527,7 @@ export function FinalBriefTab({
                     value={noteToClient}
                     onChange={(e) => setNoteToClient(e.target.value)}
                     placeholder="Add context or highlight key updates for your client…"
-                    className="w-full rounded-xl border border-line bg-tray/40 px-3 py-2 text-[12px] text-ink outline-none focus:border-ink"
+                    className="w-full rounded-xl border border-line bg-tray/40 px-3 py-2 text-[16px] text-ink outline-none focus:border-ink md:text-[12px]"
                   />
                   <div className="flex items-center gap-2">
                     <button
@@ -578,7 +580,7 @@ export function FinalBriefTab({
                     value={approverName}
                     onChange={(e) => setApproverName(e.target.value)}
                     placeholder="e.g., Alex Rivera"
-                    className="w-full rounded-xl border border-line bg-tray/40 px-3 py-2 text-[12px] text-ink outline-none focus:border-ink"
+                    className="min-h-[44px] w-full rounded-xl border border-line bg-tray/40 px-3 py-2 text-[16px] text-ink outline-none focus:border-ink md:min-h-0 md:text-[12px]"
                   />
                   <div className="flex items-center gap-2">
                     <button
@@ -683,14 +685,24 @@ export function FinalBriefTab({
         </div>
       )}
 
-      {/* Client feedback panel */}
+      {/* Client feedback panel (collapsed by default on mobile) */}
       {selectedFeedback.length > 0 && (
         <section className="space-y-2.5 rounded-2xl border border-line bg-white p-4">
-          <div className="flex items-center gap-2 text-[12px] font-semibold text-ink">
-            <MessageSquare className="h-3.5 w-3.5 text-muted" />
-            <span>Client feedback</span>
-          </div>
-          <div className="space-y-2">
+          <button
+            type="button"
+            aria-expanded={feedbackOpen}
+            onClick={() => setFeedbackOpen((v) => !v)}
+            className="flex min-h-[40px] w-full items-center justify-between gap-2 text-left text-[12px] font-semibold text-ink md:pointer-events-none md:min-h-0"
+          >
+            <span className="flex items-center gap-2">
+              <MessageSquare className="h-3.5 w-3.5 text-muted" />
+              <span>Client feedback ({selectedFeedback.length})</span>
+            </span>
+            <span className="text-[11px] font-medium text-muted md:hidden">
+              {feedbackOpen ? 'Hide' : 'Show'}
+            </span>
+          </button>
+          <div className={cn('space-y-2', !feedbackOpen && 'hidden md:block')}>
             {selectedFeedback.map((fb) => (
               <div
                 key={fb.id}
@@ -825,13 +837,21 @@ export function FinalBriefTab({
         })}
       </article>
 
-      {/* Approval history timeline */}
+      {/* Approval history timeline (collapsed by default on mobile) */}
       {approvalLogs.length > 0 && (
         <section className="space-y-2.5 rounded-2xl border border-line bg-white p-4">
-          <h3 className="text-[12px] font-semibold uppercase tracking-wide text-muted">
-            Approval history
-          </h3>
-          <ol className="space-y-1.5">
+          <button
+            type="button"
+            aria-expanded={historyOpen}
+            onClick={() => setHistoryOpen((v) => !v)}
+            className="flex min-h-[40px] w-full items-center justify-between text-left text-[12px] font-semibold uppercase tracking-wide text-muted md:pointer-events-none md:min-h-0"
+          >
+            <span>Approval history ({approvalLogs.length})</span>
+            <span className="text-[11px] font-medium normal-case md:hidden">
+              {historyOpen ? 'Hide' : 'Show'}
+            </span>
+          </button>
+          <ol className={cn('space-y-1.5', !historyOpen && 'hidden md:block')}>
             {approvalLogs.map((log) => (
               <li
                 key={log.id}

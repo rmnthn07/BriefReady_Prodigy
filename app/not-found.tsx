@@ -3,8 +3,8 @@ import Card from "@/components/ui/Card";
 
 export default function NotFound() {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-canvas p-6">
-      <Card className="w-full max-w-md p-8 text-center">
+    <main className="flex min-h-dvh items-center justify-center bg-canvas p-5">
+      <Card className="w-full max-w-md p-7 text-center sm:p-8">
         <div className="text-[11px] font-medium uppercase tracking-wide text-muted">
           404
         </div>
@@ -16,8 +16,8 @@ export default function NotFound() {
           workspace.
         </p>
         <Link
-          href="/"
-          className="mt-5 inline-flex items-center rounded-2xl bg-ink px-5 py-2.5 text-[12px] font-semibold text-white transition-opacity hover:opacity-90"
+          href="/dashboard"
+          className="mt-5 inline-flex min-h-[44px] items-center rounded-2xl bg-ink px-5 py-2.5 text-[13px] font-semibold text-white transition-opacity hover:opacity-90"
         >
           Back to dashboard
         </Link>

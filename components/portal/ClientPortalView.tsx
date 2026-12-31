@@ -482,10 +482,30 @@ export function ClientPortalView({
         }
       `}</style>
 
+      {/* Mobile top utility strip (< 900px) — prevents overlap with title at 360px */}
+      <div className="sticky top-0 z-30 flex items-center justify-between border-b border-[#C5CEC8] bg-[#F1F4F1]/95 px-4 pb-2.5 pt-[max(0.65rem,env(safe-area-inset-top))] backdrop-blur-sm min-[900px]:hidden">
+        <span className="truncate pr-3 text-[12px] font-medium text-[#5B6B7A]">
+          {topRightLabel}
+        </span>
+        <div className="flex shrink-0 items-center gap-2">
+          <AnimatedThemeToggler className="h-11 w-11 border border-[#C5CEC8] bg-[#F8FAF8] text-[#16263A] dark:border-[#3a3a36] dark:bg-[#222220] dark:text-[#ecebe6]" />
+          <button
+            type="button"
+            onClick={() => setRailWithPersist(true)}
+            aria-label="Open project progress"
+            aria-expanded={railOpen}
+            className="grid h-11 w-11 place-items-center rounded-full border border-[#C5CEC8] bg-[#F8FAF8] text-[#16263A] dark:border-[#3a3a36] dark:bg-[#222220] dark:text-[#ecebe6]"
+          >
+            <PanelRightOpen className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+
+      {/* Desktop floating Theme + Progress controls (>= 900px) */}
       <div
         className={cn(
-          'fixed top-6 z-30 flex items-center gap-2 transition-[right] duration-200 ease-out',
-          railOpen ? 'right-16 min-[900px]:right-[340px]' : 'right-6'
+          'fixed top-6 z-30 hidden items-center gap-2 transition-[right] duration-200 ease-out min-[900px]:flex',
+          railOpen ? 'right-[340px]' : 'right-6'
         )}
       >
         <AnimatedThemeToggler className="h-7 w-7 border border-[#C5CEC8] bg-[#F1F4F1] p-1 text-[#16263A] transition-colors duration-200 ease-out hover:border-[#16263A] dark:border-[#3a3a36] dark:bg-[#222220] dark:text-[#ecebe6] dark:hover:border-[#d9815f]" />
@@ -506,10 +526,10 @@ export function ClientPortalView({
       <main className="min-w-0 w-full">
         {/* 1. Centered document column & sheet */}
         <div className="w-full min-[900px]:px-6 min-[900px]:pt-16 min-[900px]:pb-24">
-          <div className="mx-auto w-full max-w-[780px] bg-[#F8FAF8] px-6 py-8 min-[900px]:rounded-[4px] min-[900px]:border min-[900px]:border-[#C5CEC8] min-[900px]:p-[clamp(24px,5vw,64px)]">
+          <div className="mx-auto w-full max-w-[780px] bg-[#F8FAF8] px-5 pb-[max(2rem,env(safe-area-inset-bottom))] pt-6 min-[900px]:rounded-[4px] min-[900px]:border min-[900px]:border-[#C5CEC8] min-[900px]:p-[clamp(24px,5vw,64px)]">
             {/* 2. Title */}
             <div>
-              <h1 className="font-bricolage text-[34px] font-semibold leading-[1.14] tracking-[-0.025em] text-[#16263A]">
+              <h1 className="font-bricolage text-[28px] font-semibold leading-[1.16] tracking-[-0.025em] text-[#16263A] sm:text-[34px]">
                 {mainTitle}
               </h1>
               {effectiveBrief && effectiveBrief.title !== projectName && (
@@ -609,7 +629,7 @@ export function ClientPortalView({
                               <label
                                 key={opt}
                                 className={cn(
-                                  'flex cursor-pointer items-center gap-2.5 rounded-[4px] border px-3.5 py-2.5 text-[14px] transition-colors',
+                                  'flex min-h-[48px] cursor-pointer items-center gap-3 rounded-[4px] border px-3.5 py-2.5 text-[15px] transition-colors sm:min-h-0 sm:text-[14px]',
                                   checked
                                     ? 'border-[#16263A] font-medium text-[#16263A]'
                                     : 'border-[#C5CEC8] text-[#16263A] hover:border-[#16263A]'
@@ -639,7 +659,7 @@ export function ClientPortalView({
                               <label
                                 key={opt}
                                 className={cn(
-                                  'flex cursor-pointer items-center gap-2.5 rounded-[4px] border px-3.5 py-2.5 text-[14px] transition-colors',
+                                  'flex min-h-[48px] cursor-pointer items-center gap-3 rounded-[4px] border px-3.5 py-2.5 text-[15px] transition-colors sm:min-h-0 sm:text-[14px]',
                                   checked
                                     ? 'border-[#16263A] font-medium text-[#16263A]'
                                     : 'border-[#C5CEC8] text-[#16263A] hover:border-[#16263A]'
@@ -677,7 +697,7 @@ export function ClientPortalView({
                               ? 'Type your answer…'
                               : 'Optional details or notes…'
                           }
-                          className="w-full rounded-[4px] border border-[#C5CEC8] bg-transparent px-3.5 py-2.5 font-literata text-[14.5px] text-[#16263A] placeholder:text-[#5B6B7A] focus-visible:border-[#16263A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B3FD6]"
+                          className="w-full rounded-[4px] border border-[#C5CEC8] bg-transparent px-3.5 py-2.5 font-literata text-[16px] text-[#16263A] placeholder:text-[#5B6B7A] focus-visible:border-[#16263A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B3FD6] sm:text-[14.5px]"
                         />
                       </div>
 
@@ -696,7 +716,7 @@ export function ClientPortalView({
                             updateAnswer(q.id, { urlsText: e.target.value })
                           }
                           placeholder="https://example.com"
-                          className="w-full rounded-[4px] border border-[#C5CEC8] bg-transparent px-3.5 py-2 text-[13px] text-[#16263A] placeholder:text-[#5B6B7A] focus-visible:border-[#16263A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B3FD6]"
+                          className="min-h-[44px] w-full rounded-[4px] border border-[#C5CEC8] bg-transparent px-3.5 py-2 text-[16px] text-[#16263A] placeholder:text-[#5B6B7A] focus-visible:border-[#16263A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B3FD6] sm:min-h-0 sm:text-[13px]"
                         />
                       </div>
                     </div>
@@ -720,7 +740,7 @@ export function ClientPortalView({
                   value={extraNote}
                   onChange={(e) => setExtraNote(e.target.value)}
                   placeholder="Share any additional context…"
-                  className="mt-3 w-full rounded-[4px] border border-[#C5CEC8] bg-transparent px-3.5 py-2.5 font-literata text-[14.5px] text-[#16263A] placeholder:text-[#5B6B7A] focus-visible:border-[#16263A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B3FD6]"
+                  className="mt-3 w-full rounded-[4px] border border-[#C5CEC8] bg-transparent px-3.5 py-2.5 font-literata text-[16px] text-[#16263A] placeholder:text-[#5B6B7A] focus-visible:border-[#16263A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B3FD6] sm:text-[14.5px]"
                 />
               </div>
 
@@ -738,7 +758,7 @@ export function ClientPortalView({
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="inline-flex items-center gap-2 rounded-[4px] bg-[#16263A] px-5 py-2.5 text-[13px] font-semibold text-[#F1F4F1] transition-opacity hover:opacity-90 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B3FD6]"
+                  className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-[4px] bg-[#16263A] px-5 py-2.5 text-[14px] font-semibold text-[#F1F4F1] transition-opacity hover:opacity-90 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B3FD6] sm:min-h-0 sm:w-auto sm:text-[13px]"
                 >
                   <Send className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{submitting ? 'Submitting…' : 'Submit answers'}</span>
@@ -816,7 +836,7 @@ export function ClientPortalView({
                   aria-label="Brief decision"
                   className="mt-6 space-y-4 border-t border-[#16263A] pt-5"
                 >
-                  <div className="flex flex-wrap items-center gap-2.5">
+                  <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center">
                     <button
                       type="button"
                       disabled={briefBusy}
@@ -826,7 +846,7 @@ export function ClientPortalView({
                         setBriefError(null);
                       }}
                       className={cn(
-                        'rounded-[4px] px-4 py-2 text-[13px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B3FD6] disabled:opacity-50',
+                        'min-h-[44px] rounded-[4px] px-4 py-2 text-[14px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B3FD6] disabled:opacity-50 sm:min-h-0 sm:text-[13px]',
                         briefAction === 'approve'
                           ? 'bg-[#2B3FD6] text-[#F1F4F1]'
                           : 'bg-[#16263A] text-[#F1F4F1] hover:opacity-90'
@@ -844,7 +864,7 @@ export function ClientPortalView({
                         setBriefError(null);
                       }}
                       className={cn(
-                        'rounded-[4px] border px-4 py-2 text-[13px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B3FD6] disabled:opacity-50',
+                        'min-h-[44px] rounded-[4px] border px-4 py-2 text-[14px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B3FD6] disabled:opacity-50 sm:min-h-0 sm:text-[13px]',
                         briefAction === 'request_changes'
                           ? 'border-[#16263A] bg-[#16263A]/5 text-[#16263A]'
                           : 'border-[#C5CEC8] text-[#16263A] hover:border-[#16263A]'
@@ -862,7 +882,8 @@ export function ClientPortalView({
                         setBriefError(null);
                       }}
                       className={cn(
-                        'rounded-[4px] border px-4 py-2 text-[13px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B3FD6] disabled:opacity-50',
+                        'min-h-[44px] rounded-[4px] border px-4 py-2 text-[14px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B3FD6] disabled:opacity-50 sm:mt-0 sm:min-h-0 sm:text-[13px]',
+                        'mt-1',
                         briefAction === 'reject'
                           ? 'border-[#16263A] bg-[#16263A]/5 text-[#16263A]'
                           : 'border-[#C5CEC8] text-[#5B6B7A] hover:border-[#16263A] hover:text-[#16263A]'
@@ -890,7 +911,7 @@ export function ClientPortalView({
                         value={clientName}
                         onChange={(e) => setClientName(e.target.value)}
                         placeholder="e.g. Asha Mehta"
-                        className="w-full max-w-[360px] rounded-[4px] border border-[#C5CEC8] bg-transparent px-3.5 py-2 text-[14px] text-[#16263A] placeholder:text-[#5B6B7A] focus-visible:border-[#16263A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B3FD6]"
+                        className="min-h-[44px] w-full max-w-[360px] rounded-[4px] border border-[#C5CEC8] bg-transparent px-3.5 py-2 text-[16px] text-[#16263A] placeholder:text-[#5B6B7A] focus-visible:border-[#16263A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B3FD6] sm:min-h-0 sm:text-[14px]"
                       />
                       {briefError && (
                         <p role="alert" className="text-[13px] font-medium text-[#16263A]">
@@ -935,7 +956,7 @@ export function ClientPortalView({
                         value={feedbackText}
                         onChange={(e) => setFeedbackText(e.target.value)}
                         placeholder="Describe the updates needed…"
-                        className="w-full rounded-[4px] border border-[#C5CEC8] bg-transparent px-3.5 py-2 font-literata text-[14.5px] text-[#16263A] placeholder:text-[#5B6B7A] focus-visible:border-[#16263A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B3FD6]"
+                        className="w-full rounded-[4px] border border-[#C5CEC8] bg-transparent px-3.5 py-2 font-literata text-[16px] text-[#16263A] placeholder:text-[#5B6B7A] focus-visible:border-[#16263A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B3FD6] sm:text-[14.5px]"
                       />
                       <div>
                         <label
@@ -950,7 +971,7 @@ export function ClientPortalView({
                           value={clientName}
                           onChange={(e) => setClientName(e.target.value)}
                           placeholder="Your name (optional)"
-                          className="w-full max-w-[360px] rounded-[4px] border border-[#C5CEC8] bg-transparent px-3.5 py-2 text-[13px] text-[#16263A] placeholder:text-[#5B6B7A] focus-visible:border-[#16263A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B3FD6]"
+                          className="min-h-[44px] w-full max-w-[360px] rounded-[4px] border border-[#C5CEC8] bg-transparent px-3.5 py-2 text-[16px] text-[#16263A] placeholder:text-[#5B6B7A] focus-visible:border-[#16263A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B3FD6] sm:min-h-0 sm:text-[13px]"
                         />
                       </div>
                       {briefError && (
@@ -995,7 +1016,7 @@ export function ClientPortalView({
                         value={feedbackText}
                         onChange={(e) => setFeedbackText(e.target.value)}
                         placeholder="Share why you are rejecting this version…"
-                        className="w-full rounded-[4px] border border-[#C5CEC8] bg-transparent px-3.5 py-2 font-literata text-[14.5px] text-[#16263A] placeholder:text-[#5B6B7A] focus-visible:border-[#16263A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B3FD6]"
+                        className="w-full rounded-[4px] border border-[#C5CEC8] bg-transparent px-3.5 py-2 font-literata text-[16px] text-[#16263A] placeholder:text-[#5B6B7A] focus-visible:border-[#16263A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B3FD6] sm:text-[14.5px]"
                       />
                       <div>
                         <label
@@ -1010,7 +1031,7 @@ export function ClientPortalView({
                           value={clientName}
                           onChange={(e) => setClientName(e.target.value)}
                           placeholder="Your name (optional)"
-                          className="w-full max-w-[360px] rounded-[4px] border border-[#C5CEC8] bg-transparent px-3.5 py-2 text-[13px] text-[#16263A] placeholder:text-[#5B6B7A] focus-visible:border-[#16263A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B3FD6]"
+                          className="min-h-[44px] w-full max-w-[360px] rounded-[4px] border border-[#C5CEC8] bg-transparent px-3.5 py-2 text-[16px] text-[#16263A] placeholder:text-[#5B6B7A] focus-visible:border-[#16263A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B3FD6] sm:min-h-0 sm:text-[13px]"
                         />
                       </div>
                       {briefError && (
@@ -1062,7 +1083,7 @@ export function ClientPortalView({
                       value={feedbackText}
                       onChange={(e) => setFeedbackText(e.target.value)}
                       placeholder="Share feedback with the builder…"
-                      className="w-full rounded-[4px] border border-[#C5CEC8] bg-transparent px-3.5 py-2 font-literata text-[14.5px] text-[#16263A] placeholder:text-[#5B6B7A] focus-visible:border-[#16263A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B3FD6]"
+                      className="w-full rounded-[4px] border border-[#C5CEC8] bg-transparent px-3.5 py-2 font-literata text-[16px] text-[#16263A] placeholder:text-[#5B6B7A] focus-visible:border-[#16263A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B3FD6] sm:text-[14.5px]"
                     />
                     <div className="flex flex-wrap items-center gap-2.5">
                       <input
@@ -1071,7 +1092,7 @@ export function ClientPortalView({
                         value={clientName}
                         onChange={(e) => setClientName(e.target.value)}
                         placeholder="Your name (optional)"
-                        className="min-w-[180px] flex-1 rounded-[4px] border border-[#C5CEC8] bg-transparent px-3.5 py-2 text-[13px] text-[#16263A] placeholder:text-[#5B6B7A] focus-visible:border-[#16263A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B3FD6]"
+                        className="min-h-[44px] min-w-[180px] flex-1 rounded-[4px] border border-[#C5CEC8] bg-transparent px-3.5 py-2 text-[16px] text-[#16263A] placeholder:text-[#5B6B7A] focus-visible:border-[#16263A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B3FD6] sm:min-h-0 sm:text-[13px]"
                       />
                       <button
                         type="submit"
@@ -1117,7 +1138,7 @@ export function ClientPortalView({
                             <p className="whitespace-pre-wrap">{item.answerText}</p>
                           )}
                           {item.referenceUrls.length > 0 && (
-                            <p className="text-[13.5px] text-[#5B6B7A]">
+                            <p className="break-all text-[13.5px] text-[#5B6B7A]">
                               {item.referenceUrls.join(', ')}
                             </p>
                           )}

@@ -25,7 +25,7 @@ export default function WorkspaceError({
           Back to projects
         </span>
       </div>
-      <Card className="flex flex-wrap items-center justify-between gap-3 p-6 text-[12px]">
+      <Card className="flex flex-col items-stretch justify-between gap-3 p-5 text-[13px] sm:flex-row sm:items-center lg:p-6 lg:text-[12px]">
         <div className="flex items-center gap-2.5 text-ink">
           <AlertCircle size={16} className="shrink-0 text-muted" />
           <span>
@@ -35,14 +35,14 @@ export default function WorkspaceError({
         <div className="flex items-center gap-2">
           <Link
             href="/projects"
-            className="rounded-xl border border-line px-3 py-1.5 text-[12px] font-medium text-ink hover:bg-tray"
+            className="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-xl border border-line px-3.5 py-2 text-[13px] font-medium text-ink hover:bg-tray sm:min-h-0 sm:flex-none lg:px-3 lg:py-1.5 lg:text-[12px]"
           >
             Back to projects
           </Link>
           <button
             type="button"
             onClick={() => reset()}
-            className="rounded-xl bg-ink px-3 py-1.5 text-[12px] font-medium text-white hover:opacity-90"
+            className="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-xl bg-ink px-3.5 py-2 text-[13px] font-medium text-white hover:opacity-90 sm:min-h-0 sm:flex-none lg:px-3 lg:py-1.5 lg:text-[12px]"
           >
             Retry
           </button>

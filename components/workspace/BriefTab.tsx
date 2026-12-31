@@ -59,7 +59,7 @@ function StatusChip({ category }: { category: RequirementCategory }) {
   );
 }
 
-const fieldClass = "w-full rounded-lg border border-line bg-white px-3 py-2 text-[11px] text-ink outline-none transition focus:border-ink/40 focus:ring-2 focus:ring-ink/10";
+const fieldClass = "w-full rounded-lg border border-line bg-white px-3 py-2 text-[16px] text-ink outline-none transition focus:border-ink/40 focus:ring-2 focus:ring-ink/10 md:text-[11px]";
 const fieldLabelClass = "mb-1 block text-[10px] font-medium text-muted";
 
 export default function BriefTab({
@@ -235,9 +235,9 @@ export default function BriefTab({
   }
 
   return (
-    <div className="space-y-5 pb-16 md:pb-2">
+    <div className="space-y-5 pb-[calc(4.75rem+env(safe-area-inset-bottom))] md:pb-2">
       <div className="flex flex-col gap-3 border-b border-line pb-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap gap-2" aria-label="Filter requirements">
+        <div className="no-scrollbar flex flex-nowrap gap-2 overflow-x-auto pb-0.5 sm:flex-wrap sm:overflow-visible" aria-label="Filter requirements">
           {CATEGORIES.map((category) => {
             const selected = filter === category;
             return (
@@ -247,7 +247,7 @@ export default function BriefTab({
                 aria-pressed={selected}
                 onClick={() => setFilter(selected ? null : category)}
                 className={cn(
-                  "inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-[11px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/30",
+                  "inline-flex min-h-[40px] shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-[12px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/30 md:min-h-0 md:px-3 md:text-[11px]",
                   selected ? "border-ink bg-ink text-white" : "border-line bg-white text-ink hover:bg-tray"
                 )}
               >
@@ -396,13 +396,13 @@ export default function BriefTab({
                                 <span className="rounded-full bg-tray px-2 py-1 text-[9px] text-muted">{kindLabel(item.kind)}</span>
                               </div>
                               <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-3">
-                                <button type="button" onClick={() => void toggleFlag(item)} aria-label={item.flagged ? "Unflag requirement" : "Flag requirement"} className="inline-flex items-center gap-1.5 rounded-lg border border-line px-2.5 py-1.5 text-[10px] font-medium text-ink transition-colors hover:bg-tray focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/25">
-                                  <Flag size={12} />{item.flagged ? "Unflag" : "Flag"}
+                                <button type="button" onClick={() => void toggleFlag(item)} aria-label={item.flagged ? "Unflag requirement" : "Flag requirement"} className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-[12px] font-medium text-ink transition-colors hover:bg-tray focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/25 md:min-h-0 md:px-2.5 md:text-[10px]">
+                                  <Flag size={13} />{item.flagged ? "Unflag" : "Flag"}
                                 </button>
-                                <button type="button" onClick={() => onAskAbout(item.id)} className="rounded-lg bg-ink px-3 py-1.5 text-[10px] font-semibold text-white">Ask about this</button>
-                                <button type="button" onClick={() => startEdit(item)} className="rounded-lg px-2 py-1.5 text-[10px] font-medium text-muted hover:bg-tray hover:text-ink">Edit</button>
+                                <button type="button" onClick={() => onAskAbout(item.id)} className="min-h-[44px] rounded-lg bg-ink px-3.5 py-1.5 text-[12px] font-semibold text-white md:min-h-0 md:px-3 md:text-[10px]">Ask about this</button>
+                                <button type="button" onClick={() => startEdit(item)} className="min-h-[44px] rounded-lg px-3 py-1.5 text-[12px] font-medium text-muted hover:bg-tray hover:text-ink md:min-h-0 md:px-2 md:text-[10px]">Edit</button>
                                 <div className="relative ml-auto">
-                                  <button type="button" aria-label={`More actions for ${item.req_key}`} aria-haspopup="menu" aria-expanded={menuOpenId === item.id} onClick={() => setMenuOpenId((current) => current === item.id ? null : item.id)} className="grid h-7 w-7 place-items-center rounded-lg text-muted transition-colors hover:bg-tray focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/25">
+                                  <button type="button" aria-label={`More actions for ${item.req_key}`} aria-haspopup="menu" aria-expanded={menuOpenId === item.id} onClick={() => setMenuOpenId((current) => current === item.id ? null : item.id)} className="grid h-11 w-11 place-items-center rounded-lg text-muted transition-colors hover:bg-tray focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/25 md:h-7 md:w-7">
                                     <MoreHorizontal size={16} />
                                   </button>
                                   {menuOpenId === item.id ? (
@@ -531,7 +531,7 @@ export default function BriefTab({
         </section>
       ) : null}
 
-      <button type="button" onClick={() => nextUnresolved(1)} disabled={unresolved === 0} className="fixed bottom-3 left-3 right-3 z-30 rounded-xl bg-ink px-4 py-3 text-[12px] font-semibold text-white disabled:cursor-default disabled:bg-muted md:hidden">
+      <button type="button" onClick={() => nextUnresolved(1)} disabled={unresolved === 0} className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 min-h-[48px] rounded-2xl bg-ink px-4 py-3 text-[13px] font-semibold text-white shadow-card disabled:cursor-default disabled:bg-muted md:hidden">
         Next unresolved ({selectedUnresolvedIndex < 0 ? 0 : selectedUnresolvedIndex + 1} of {unresolved})
       </button>
     </div>

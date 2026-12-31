@@ -15,8 +15,8 @@ export default async function WorkspaceLayout({
 
   return (
     <div className="min-h-dvh bg-canvas md:h-screen md:overflow-hidden">
-      <div className="mx-2 mt-2 min-h-[calc(100dvh-8px)] rounded-t-[28px] bg-frame md:mx-3 md:mt-3 md:h-[calc(100vh-12px)] md:overflow-hidden md:rounded-t-[32px]">
-        <div className="mx-auto flex h-full max-w-[1440px] flex-col px-4 pb-4 pt-4 md:px-6 md:pb-5 md:pt-5">
+      <div className="min-h-dvh rounded-none bg-frame md:mx-3 md:mt-3 md:h-[calc(100vh-12px)] md:overflow-hidden md:rounded-t-[32px]">
+        <div className="mx-auto flex h-full max-w-[1440px] flex-col px-3 pb-[max(1rem,env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-4 md:px-6 md:pb-5 md:pt-5">
           {children}
         </div>
       </div>

@@ -225,12 +225,13 @@ export function SendQuestionsModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-ink/35 p-4 backdrop-blur-[2px]"
+      className="fixed inset-0 z-[75] flex items-end justify-center bg-ink/35 backdrop-blur-[2px] sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="send-questions-title"
     >
-      <div className="w-full max-w-[480px] rounded-[24px] border border-line bg-white p-6 shadow-xl">
+      <div className="w-full max-w-[480px] rounded-t-[28px] border border-line bg-white px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 shadow-xl sm:rounded-[24px] sm:p-6">
+        <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-muted/40 sm:hidden" />
         <div className="flex items-start justify-between gap-4">
           <div>
             <h2
@@ -256,7 +257,7 @@ export function SendQuestionsModal({
             onClick={onClose}
             disabled={busy || rotating}
             aria-label="Close modal"
-            className="flex h-8 w-8 items-center justify-center rounded-full border border-line bg-white text-muted transition hover:text-ink disabled:opacity-50"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line bg-white text-muted transition hover:text-ink disabled:opacity-50 sm:h-8 sm:w-8"
           >
             <X className="h-4 w-4" />
           </button>
@@ -274,20 +275,20 @@ export function SendQuestionsModal({
                   <Link2 className="h-3.5 w-3.5 text-muted" />
                   <span>Client portal link</span>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                   <input
                     type="text"
                     readOnly
                     value={linkUrl}
                     onFocus={(e) => e.currentTarget.select()}
                     aria-label="Client portal link"
-                    className="min-w-0 flex-1 rounded-full border border-line bg-white px-3.5 py-2 text-[12px] text-ink outline-none"
+                    className="min-h-[44px] min-w-0 flex-1 rounded-full border border-line bg-white px-3.5 py-2 text-[16px] text-ink outline-none sm:min-h-0 sm:text-[12px]"
                   />
                   <button
                     type="button"
                     onClick={() => void handleCopy()}
                     disabled={rotating}
-                    className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-line bg-white px-3.5 py-2 text-[12px] font-medium text-ink shadow-pill transition hover:bg-tray disabled:opacity-50"
+                    className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-full border border-line bg-white px-4 py-2 text-[13px] font-medium text-ink shadow-pill transition hover:bg-tray disabled:opacity-50 sm:min-h-0 sm:px-3.5 sm:text-[12px]"
                   >
                     {copied ? (
                       <>
@@ -383,7 +384,7 @@ export function SendQuestionsModal({
               type="button"
               onClick={onClose}
               disabled={rotating}
-              className="rounded-full bg-ink px-5 py-2 text-[12px] font-semibold text-white transition hover:opacity-90 disabled:opacity-50"
+              className="min-h-[44px] w-full rounded-full bg-ink px-5 py-2 text-[13px] font-semibold text-white transition hover:opacity-90 disabled:opacity-50 sm:min-h-0 sm:w-auto sm:text-[12px]"
             >
               Done
             </button>
@@ -393,7 +394,7 @@ export function SendQuestionsModal({
                 type="button"
                 onClick={onClose}
                 disabled={busy}
-                className="rounded-full border border-line bg-white px-4 py-2 text-[12px] font-medium text-ink shadow-pill transition hover:bg-tray disabled:opacity-50"
+                className="min-h-[44px] flex-1 rounded-full border border-line bg-white px-4 py-2 text-[13px] font-medium text-ink shadow-pill transition hover:bg-tray disabled:opacity-50 sm:min-h-0 sm:flex-none sm:text-[12px]"
               >
                 Cancel
               </button>
@@ -401,7 +402,7 @@ export function SendQuestionsModal({
                 type="button"
                 onClick={() => void handleConfirmSend()}
                 disabled={busy || questionCount === 0}
-                className="inline-flex items-center gap-1.5 rounded-full bg-ink px-4 py-2 text-[12px] font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-full bg-ink px-4 py-2 text-[13px] font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-0 sm:flex-none sm:text-[12px]"
               >
                 <Send className="h-3.5 w-3.5" />
                 <span>{busy ? 'Sending…' : 'Send questions'}</span>

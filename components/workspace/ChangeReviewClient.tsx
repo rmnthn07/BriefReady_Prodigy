@@ -52,6 +52,7 @@ export function ChangeReviewClient({
   const [busyId, setBusyId] = useState<string | null>(null);
   const [acceptingAll, setAcceptingAll] = useState(false);
   const [confirmAcceptRemaining, setConfirmAcceptRemaining] = useState(false);
+  const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
   const [applying, setApplying] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -160,25 +161,25 @@ export function ChangeReviewClient({
 
   return (
     <div className="mx-auto flex h-full min-h-0 w-full max-w-[920px] flex-col">
-      <header className="flex shrink-0 flex-wrap items-center justify-between gap-4 pb-5">
-        <div className="flex items-center gap-3">
+      <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 pb-4 md:gap-4 md:pb-5">
+        <div className="flex min-w-0 items-center gap-3">
           <Link
             href={`/projects/${projectId}?tab=responses`}
             aria-label="Back to workspace"
-            className="flex h-10 w-10 items-center justify-center rounded-full border border-line bg-white text-ink shadow-pill transition hover:bg-tray"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line bg-white text-ink shadow-pill transition hover:bg-tray md:h-10 md:w-10"
           >
             <ChevronLeft className="h-4 w-4" />
           </Link>
-          <div>
-            <p className="text-[11px] font-medium text-muted">
+          <div className="min-w-0">
+            <p className="truncate text-[11px] font-medium text-muted">
               Projects / {clientName ?? 'Client'} · Change Review
             </p>
-            <div className="flex items-center gap-2.5">
-              <h1 className="font-display text-[20px] font-semibold tracking-tight text-ink">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="truncate font-display text-[18px] font-semibold tracking-tight text-ink md:text-[20px]">
                 {projectName}
               </h1>
               {round && (
-                <span className="rounded-full bg-tray px-2.5 py-0.5 text-[11px] font-medium text-muted">
+                <span className="shrink-0 rounded-full bg-tray px-2.5 py-0.5 text-[11px] font-medium text-muted">
                   Round {round.round_no}
                 </span>
               )}
@@ -196,7 +197,7 @@ export function ChangeReviewClient({
         )}
       </header>
 
-      <div className="min-h-0 flex-1 overflow-y-auto pb-6 pr-1">
+      <div className="min-h-0 flex-1 overflow-y-auto pb-6 md:pr-1">
         {error && (
           <div className="mb-4 rounded-2xl border border-line bg-white px-4 py-3 text-[12px] text-ink">
             {error}
@@ -231,12 +232,24 @@ export function ChangeReviewClient({
                   ? 'Removed by client'
                   : proposal.final_text ?? proposal.proposed_text ?? '';
 
+            const isExpanded = Boolean(expandedIds[proposal.id]) || isEditing;
+
             return (
               <article
                 key={proposal.id}
-                className="rounded-[24px] border border-line bg-white p-5 shadow-card"
+                className="rounded-[24px] border border-line bg-white p-4 shadow-card md:p-5"
               >
-                <div className="flex flex-wrap items-center justify-between gap-2">
+                <button
+                  type="button"
+                  aria-expanded={isExpanded}
+                  onClick={() =>
+                    setExpandedIds((prev) => ({
+                      ...prev,
+                      [proposal.id]: !prev[proposal.id],
+                    }))
+                  }
+                  className="flex w-full items-start justify-between gap-2 text-left md:pointer-events-none"
+                >
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="rounded-full bg-tray px-2.5 py-0.5 text-[11px] font-semibold text-ink">
                       {targetKey}
@@ -256,7 +269,7 @@ export function ChangeReviewClient({
                   {/* Review-status chip kept separate from classification/change-type chip */}
                   <span
                     className={cn(
-                      'rounded-full px-2.5 py-0.5 text-[11px] font-semibold',
+                      'shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold',
                       proposal.status === 'accepted'
                         ? 'bg-[#e4f0e7] text-[#37694b]'
                         : proposal.status === 'rejected'
@@ -266,21 +279,33 @@ export function ChangeReviewClient({
                   >
                     {STATUS_LABELS[proposal.status]}
                   </span>
-                </div>
+                </button>
 
-                <div className="mt-4 space-y-2">
-                  {proposal.previous_text && (
+                <div className="mt-3 space-y-2 md:mt-4">
+                  {proposal.previous_text && isExpanded && (
                     <p className="text-[13px] text-muted line-through">
                       {proposal.previous_text}
                     </p>
                   )}
 
                   {!isEditing && (
-                    <p className="text-[14px] font-medium leading-snug text-ink">
+                    <p className={cn('text-[14px] font-medium leading-snug text-ink', !isExpanded && 'line-clamp-2 md:line-clamp-none')}>
                       {displayedProposedText}
                     </p>
                   )}
                 </div>
+
+                {!isExpanded && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setExpandedIds((prev) => ({ ...prev, [proposal.id]: true }))
+                    }
+                    className="mt-2 min-h-[36px] text-[12px] font-medium text-muted underline underline-offset-2 md:hidden"
+                  >
+                    Tap for details &amp; quote
+                  </button>
+                )}
 
                 {isEditing && (
                   <div className="mt-3 space-y-2.5">
@@ -289,7 +314,7 @@ export function ChangeReviewClient({
                       onChange={(e) => setDraftText(e.target.value)}
                       rows={3}
                       aria-label="Edited requirement text"
-                      className="w-full rounded-2xl border border-line bg-tray/40 px-3.5 py-2.5 text-[13px] text-ink outline-none focus:border-ink"
+                      className="w-full rounded-2xl border border-line bg-tray/40 px-3.5 py-2.5 text-[16px] text-ink outline-none focus:border-ink md:text-[13px]"
                     />
                     <div className="flex items-center gap-2">
                       <button
@@ -301,7 +326,7 @@ export function ChangeReviewClient({
                             finalText: draftText.trim(),
                           })
                         }
-                        className="rounded-full bg-ink px-3.5 py-1.5 text-[12px] font-semibold text-white transition hover:opacity-90 disabled:opacity-50"
+                        className="min-h-[44px] flex-1 rounded-full bg-ink px-4 py-2 text-[13px] font-semibold text-white transition hover:opacity-90 disabled:opacity-50 md:min-h-0 md:flex-none md:px-3.5 md:py-1.5 md:text-[12px]"
                       >
                         Save &amp; accept
                       </button>
@@ -312,7 +337,7 @@ export function ChangeReviewClient({
                           setEditingId(null);
                           setDraftText('');
                         }}
-                        className="rounded-full border border-line bg-white px-3.5 py-1.5 text-[12px] font-medium text-ink transition hover:bg-tray disabled:opacity-50"
+                        className="min-h-[44px] rounded-full border border-line bg-white px-4 py-2 text-[13px] font-medium text-ink transition hover:bg-tray disabled:opacity-50 md:min-h-0 md:px-3.5 md:py-1.5 md:text-[12px]"
                       >
                         Cancel
                       </button>
@@ -320,53 +345,57 @@ export function ChangeReviewClient({
                   </div>
                 )}
 
-                <div className="mt-3 border-l-2 border-[#9abda4] py-0.5 pl-3 text-[12px] leading-relaxed text-ink">
-                  From client answer: &ldquo;{proposal.supporting_quote}&rdquo;
+                <div className={cn(!isExpanded && 'hidden md:block')}>
+                  <div className="mt-3 border-l-2 border-[#9abda4] py-0.5 pl-3 text-[12px] leading-relaxed text-ink">
+                    From client answer: &ldquo;{proposal.supporting_quote}&rdquo;
+                  </div>
+
+                  <p className="mt-2.5 text-[12px] leading-relaxed text-muted">
+                    {proposal.reason}
+                  </p>
                 </div>
 
-                <p className="mt-2.5 text-[12px] leading-relaxed text-muted">
-                  {proposal.reason}
-                </p>
-
                 {!alreadyApplied && !isEditing && (
-                  <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-3.5">
-                    <button
-                      type="button"
-                      disabled={isBusy}
-                      onClick={() =>
-                        void handleProposalAction(proposal.id, {
-                          action: 'accept',
-                        })
-                      }
-                      className={cn(
-                        'inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] font-medium transition disabled:opacity-50',
-                        proposal.status === 'accepted'
-                          ? 'bg-ink text-white'
-                          : 'border border-line bg-white text-ink shadow-pill hover:bg-tray'
-                      )}
-                    >
-                      <Check className="h-3.5 w-3.5" />
-                      <span>Accept</span>
-                    </button>
+                  <div className="mt-4 flex flex-col gap-2.5 border-t border-line pt-3.5 md:flex-row md:flex-wrap md:items-center md:gap-2">
+                    <div className="flex items-center justify-between gap-4 md:justify-start md:gap-2">
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() =>
+                          void handleProposalAction(proposal.id, {
+                            action: 'accept',
+                          })
+                        }
+                        className={cn(
+                          'inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-full px-4 py-2 text-[13px] font-semibold transition disabled:opacity-50 md:min-h-0 md:flex-none md:px-3.5 md:py-1.5 md:text-[12px] md:font-medium',
+                          proposal.status === 'accepted'
+                            ? 'bg-ink text-white'
+                            : 'border border-line bg-white text-ink shadow-pill hover:bg-tray'
+                        )}
+                      >
+                        <Check className="h-3.5 w-3.5" />
+                        <span>Accept</span>
+                      </button>
 
-                    <button
-                      type="button"
-                      disabled={isBusy}
-                      onClick={() =>
-                        void handleProposalAction(proposal.id, {
-                          action: 'reject',
-                        })
-                      }
-                      className={cn(
-                        'inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] font-medium transition disabled:opacity-50',
-                        proposal.status === 'rejected'
-                          ? 'bg-ink text-white'
-                          : 'border border-line bg-white text-ink shadow-pill hover:bg-tray'
-                      )}
-                    >
-                      <X className="h-3.5 w-3.5" />
-                      <span>Reject</span>
-                    </button>
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() =>
+                          void handleProposalAction(proposal.id, {
+                            action: 'reject',
+                          })
+                        }
+                        className={cn(
+                          'inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-full px-4 py-2 text-[13px] font-medium transition disabled:opacity-50 md:min-h-0 md:flex-none md:px-3.5 md:py-1.5 md:text-[12px]',
+                          proposal.status === 'rejected'
+                            ? 'bg-ink text-white'
+                            : 'border border-line bg-white text-ink shadow-pill hover:bg-tray'
+                        )}
+                      >
+                        <X className="h-3.5 w-3.5" />
+                        <span>Reject</span>
+                      </button>
+                    </div>
 
                     {proposal.change_type !== 'rejection' &&
                       proposal.resolution !== 'not_required' && (
@@ -381,7 +410,7 @@ export function ChangeReviewClient({
                                 ''
                             );
                           }}
-                          className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-3.5 py-1.5 text-[12px] font-medium text-ink shadow-pill transition hover:bg-tray disabled:opacity-50"
+                          className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-full border border-line bg-white px-3.5 py-2 text-[13px] font-medium text-ink shadow-pill transition hover:bg-tray disabled:opacity-50 md:min-h-0 md:w-auto md:py-1.5 md:text-[12px]"
                         >
                           <Pencil className="h-3.5 w-3.5" />
                           <span>Edit then accept</span>
@@ -397,47 +426,49 @@ export function ChangeReviewClient({
       </div>
 
       {proposals.length > 0 && (
-        <div className="shrink-0 rounded-2xl border border-line bg-white/95 px-5 py-3.5 shadow-card backdrop-blur">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="shrink-0 rounded-2xl border border-line bg-white/95 px-4 pb-[max(0.85rem,env(safe-area-inset-bottom))] pt-3 shadow-card backdrop-blur md:px-5 md:py-3.5">
+          <div className="flex flex-col gap-2.5 md:flex-row md:flex-wrap md:items-center md:justify-between md:gap-3">
             <p className="text-[13px] font-medium text-ink">
               {reviewedCount} of {totalCount} reviewed
             </p>
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2">
               {!alreadyApplied && (
                 <>
                   {confirmAcceptRemaining && pendingCount > 0 ? (
                     <div
                       role="alertdialog"
                       aria-label="Confirm accept remaining"
-                      className="flex flex-wrap items-center gap-2 rounded-full border border-line bg-tray px-3.5 py-1.5 text-[12px]"
+                      className="flex w-full flex-col gap-2 rounded-2xl border border-line bg-tray px-3.5 py-2.5 text-[12px] md:w-auto md:flex-row md:flex-wrap md:items-center md:rounded-full md:py-1.5"
                     >
                       <span className="text-ink">
                         Accept the {pendingCount} remaining{' '}
-                        {pendingCount === 1 ? 'change' : 'changes'}? You can still review them before Apply.
+                        {pendingCount === 1 ? 'change' : 'changes'}?
                       </span>
-                      <button
-                        type="button"
-                        disabled={acceptingAll}
-                        onClick={() => setConfirmAcceptRemaining(false)}
-                        className="rounded-full px-2.5 py-1 text-[11px] font-medium text-muted hover:bg-white disabled:opacity-50"
-                      >
-                        Cancel
-                      </button>
-                      <button
-                        type="button"
-                        disabled={acceptingAll}
-                        onClick={() => void handleAcceptRemaining()}
-                        className="rounded-full bg-ink px-3 py-1 text-[11px] font-semibold text-white disabled:opacity-50"
-                      >
-                        {acceptingAll ? 'Accepting…' : 'Confirm'}
-                      </button>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={acceptingAll}
+                          onClick={() => setConfirmAcceptRemaining(false)}
+                          className="min-h-[40px] flex-1 rounded-full px-3 py-1 text-[12px] font-medium text-muted hover:bg-white disabled:opacity-50 md:min-h-0 md:flex-none md:text-[11px]"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="button"
+                          disabled={acceptingAll}
+                          onClick={() => void handleAcceptRemaining()}
+                          className="min-h-[40px] flex-1 rounded-full bg-ink px-3.5 py-1 text-[12px] font-semibold text-white disabled:opacity-50 md:min-h-0 md:flex-none md:text-[11px]"
+                        >
+                          {acceptingAll ? 'Accepting…' : 'Confirm'}
+                        </button>
+                      </div>
                     </div>
                   ) : (
                     <button
                       type="button"
                       disabled={pendingCount === 0 || acceptingAll || applying}
                       onClick={() => setConfirmAcceptRemaining(true)}
-                      className="rounded-full border border-line bg-white px-4 py-2 text-[12px] font-medium text-ink shadow-pill transition hover:bg-tray disabled:cursor-not-allowed disabled:opacity-50"
+                      className="min-h-[44px] flex-1 rounded-full border border-line bg-white px-4 py-2 text-[13px] font-medium text-ink shadow-pill transition hover:bg-tray disabled:cursor-not-allowed disabled:opacity-50 md:min-h-0 md:flex-none md:text-[12px]"
                     >
                       Accept remaining
                     </button>
@@ -446,7 +477,7 @@ export function ChangeReviewClient({
                     type="button"
                     disabled={pendingCount > 0 || applying || acceptingAll}
                     onClick={() => void handleApply()}
-                    className="rounded-full bg-ink px-5 py-2 text-[12px] font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="min-h-[44px] flex-1 rounded-full bg-ink px-5 py-2 text-[13px] font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 md:min-h-0 md:flex-none md:text-[12px]"
                   >
                     {applying ? 'Applying…' : 'Apply'}
                   </button>

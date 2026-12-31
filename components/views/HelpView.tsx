@@ -38,7 +38,12 @@ const STEPS = [
 ];
 
 export default function HelpView() {
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    const isDesktop = window.innerWidth >= 1024;
+    if (isDesktop) setOpen(true);
+  }, []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -50,7 +55,7 @@ export default function HelpView() {
 
   return (
     <>
-      <Card className="flex flex-wrap items-center justify-between gap-4 p-6">
+      <Card className="flex flex-wrap items-center justify-between gap-4 p-5 lg:p-6">
         <div>
           <h2 className="text-[15px] font-semibold text-ink">
             How BriefReady works
@@ -62,16 +67,37 @@ export default function HelpView() {
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="flex items-center gap-2 rounded-xl bg-ink px-4 py-2 text-[12px] font-medium text-white transition-opacity hover:opacity-90"
+          className="hidden items-center gap-2 rounded-xl bg-ink px-4 py-2 text-[12px] font-medium text-white transition-opacity hover:opacity-90 lg:flex"
         >
           <BookOpen size={14} />
           Open guide
         </button>
       </Card>
 
+      {/* Inline stacked 6-step guide on mobile/tablet (< 1024px) */}
+      <ol className="mt-4 space-y-3 lg:hidden">
+        {STEPS.map((s) => (
+          <li key={s.step}>
+            <Card className="p-4">
+              <div className="flex items-center gap-2.5">
+                <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-ink text-[12px] font-semibold text-white">
+                  {s.step}
+                </span>
+                <span className="text-[14px] font-semibold text-ink">
+                  {s.title}
+                </span>
+              </div>
+              <p className="mt-2 text-[13px] leading-relaxed text-muted">
+                {s.body}
+              </p>
+            </Card>
+          </li>
+        ))}
+      </ol>
+
       <AnimatePresence>
         {open ? (
-          <div className="fixed inset-0 z-[70] flex justify-end">
+          <div className="fixed inset-0 z-[70] hidden justify-end lg:flex">
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}

@@ -78,7 +78,7 @@ function InputField({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="mt-1.5 w-full rounded-xl border border-line bg-tray/50 px-3 py-2 text-[12px] text-ink outline-none transition-colors placeholder:text-muted/70 focus:border-forest focus:bg-white"
+        className="mt-1.5 min-h-[44px] w-full rounded-xl border border-line bg-tray/50 px-3.5 py-2 text-[16px] text-ink outline-none transition-colors placeholder:text-muted/70 focus:border-forest focus:bg-white sm:min-h-0 sm:px-3 sm:text-[12px]"
       />
     </label>
   );
@@ -341,25 +341,25 @@ export default function ClientsView({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center gap-2 rounded-xl border border-line bg-tray/50 px-3 py-1.5">
-              <Search size={13} className="text-muted" />
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+            <div className="flex min-h-[44px] flex-1 items-center gap-2 rounded-xl border border-line bg-tray/50 px-3 py-1.5 sm:min-h-0 sm:flex-none">
+              <Search size={14} className="shrink-0 text-muted" />
               <input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search clients..."
                 aria-label="Search clients"
-                className="w-44 bg-transparent text-[12px] text-ink outline-none placeholder:text-muted"
+                className="w-full bg-transparent text-[16px] text-ink outline-none placeholder:text-muted sm:w-44 sm:text-[12px]"
               />
               {search ? (
                 <button
                   type="button"
                   onClick={() => setSearch("")}
                   aria-label="Clear search"
-                  className="text-muted hover:text-ink"
+                  className="grid h-8 w-8 shrink-0 place-items-center text-muted hover:text-ink"
                 >
-                  <X size={12} />
+                  <X size={13} />
                 </button>
               ) : null}
             </div>
@@ -369,7 +369,7 @@ export default function ClientsView({
               onClick={handleToggleArchived}
               aria-pressed={includeArchived}
               className={cn(
-                "flex items-center gap-1.5 rounded-xl border px-3 py-2 text-[12px] font-medium transition-colors",
+                "flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl border px-3.5 py-2 text-[12px] font-medium transition-colors sm:min-h-0 sm:px-3",
                 includeArchived
                   ? "border-ink bg-ink text-white"
                   : "border-line bg-white text-ink hover:bg-tray"
@@ -385,7 +385,7 @@ export default function ClientsView({
                 setCreateError(null);
                 setModalOpen(true);
               }}
-              className="flex items-center gap-1.5 rounded-xl bg-ink px-3.5 py-2 text-[12px] font-medium text-white transition-opacity hover:opacity-90"
+              className="hidden items-center gap-1.5 rounded-xl bg-ink px-3.5 py-2 text-[12px] font-medium text-white transition-opacity hover:opacity-90 lg:flex"
             >
               <Plus size={14} />
               New client
@@ -441,52 +441,35 @@ export default function ClientsView({
             ) : null}
           </div>
         ) : (
-          <div className="mt-3 overflow-x-auto">
-            <table className="w-full text-left text-[12px]">
-              <thead className="text-[10px] text-muted">
-                <tr className="border-b border-line">
-                  <th className="pb-2 font-medium">Client</th>
-                  <th className="pb-2 font-medium">Company</th>
-                  <th className="pb-2 font-medium">Projects</th>
-                  <th className="pb-2 font-medium">Open projects</th>
-                  <th className="pb-2 font-medium">Last activity</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filtered.map((row) => (
-                  <tr
-                    key={row.client_id}
+          <>
+            {/* Mobile compact client cards (< 768px) */}
+            <ul className="mt-3 divide-y divide-line md:hidden">
+              {filtered.map((row) => (
+                <li key={row.client_id}>
+                  <button
+                    type="button"
                     onClick={() => openDrawer(row.client_id)}
-                    className={cn(
-                      "cursor-pointer border-b border-line/70 transition-colors last:border-0 hover:bg-tray/60",
-                      selectedId === row.client_id && "bg-tray/80"
-                    )}
+                    className="flex min-h-[60px] w-full items-center justify-between gap-3 py-3 text-left active:bg-tray/50"
                   >
-                    <td className="py-3 pr-4">
+                    <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="font-semibold text-ink">
+                        <span className="truncate text-[14px] font-semibold text-ink">
                           {row.name}
                         </span>
                         {row.is_archived ? (
-                          <span className="rounded-full bg-tray px-2 py-0.5 text-[10px] font-medium text-muted">
+                          <span className="shrink-0 rounded-full bg-tray px-2 py-0.5 text-[10px] font-medium text-muted">
                             Archived
                           </span>
                         ) : null}
                       </div>
-                      <div className="text-[10px] text-muted">
-                        {row.email ?? "No email"}
+                      <div className="mt-0.5 truncate text-[12px] text-muted">
+                        {row.company || row.email || "No email"}
                       </div>
-                    </td>
-                    <td className="py-3 pr-4 text-ink">
-                      {row.company ?? <span className="text-muted">—</span>}
-                    </td>
-                    <td className="py-3 pr-4 font-semibold text-ink">
-                      {row.project_count}
-                    </td>
-                    <td className="py-3 pr-4">
+                    </div>
+                    <div className="flex shrink-0 items-center gap-2">
                       <span
                         className={cn(
-                          "rounded-full px-2.5 py-1 text-[10px] font-medium",
+                          "rounded-full px-2.5 py-1 text-[11px] font-medium",
                           Number(row.open_projects) > 0
                             ? "bg-[#dcebf7] text-[#1e5a8a]"
                             : "bg-tray text-muted"
@@ -494,22 +477,97 @@ export default function ClientsView({
                       >
                         {row.open_projects} open
                       </span>
-                    </td>
-                    <td className="py-3 text-muted">
-                      {formatRelativeDate(row.last_activity)}
-                    </td>
+                      <ArrowUpRight size={14} className="text-muted" />
+                    </div>
+                  </button>
+                </li>
+              ))}
+            </ul>
+
+            {/* Tablet/Desktop table (>= 768px) */}
+            <div className="mt-3 hidden overflow-x-auto md:block">
+              <table className="w-full text-left text-[12px]">
+                <thead className="text-[10px] text-muted">
+                  <tr className="border-b border-line">
+                    <th className="pb-2 font-medium">Client</th>
+                    <th className="pb-2 font-medium">Company</th>
+                    <th className="pb-2 font-medium">Projects</th>
+                    <th className="pb-2 font-medium">Open projects</th>
+                    <th className="pb-2 font-medium">Last activity</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {filtered.map((row) => (
+                    <tr
+                      key={row.client_id}
+                      onClick={() => openDrawer(row.client_id)}
+                      className={cn(
+                        "cursor-pointer border-b border-line/70 transition-colors last:border-0 hover:bg-tray/60",
+                        selectedId === row.client_id && "bg-tray/80"
+                      )}
+                    >
+                      <td className="py-3 pr-4">
+                        <div className="flex items-center gap-2">
+                          <span className="font-semibold text-ink">
+                            {row.name}
+                          </span>
+                          {row.is_archived ? (
+                            <span className="rounded-full bg-tray px-2 py-0.5 text-[10px] font-medium text-muted">
+                              Archived
+                            </span>
+                          ) : null}
+                        </div>
+                        <div className="text-[10px] text-muted">
+                          {row.email ?? "No email"}
+                        </div>
+                      </td>
+                      <td className="py-3 pr-4 text-ink">
+                        {row.company ?? <span className="text-muted">—</span>}
+                      </td>
+                      <td className="py-3 pr-4 font-semibold text-ink">
+                        {row.project_count}
+                      </td>
+                      <td className="py-3 pr-4">
+                        <span
+                          className={cn(
+                            "rounded-full px-2.5 py-1 text-[10px] font-medium",
+                            Number(row.open_projects) > 0
+                              ? "bg-[#dcebf7] text-[#1e5a8a]"
+                              : "bg-tray text-muted"
+                          )}
+                        >
+                          {row.open_projects} open
+                        </span>
+                      </td>
+                      <td className="py-3 text-muted">
+                        {formatRelativeDate(row.last_activity)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </Card>
 
-      {/* Right-side Client Drawer */}
+      {/* Mobile thumb-reachable New Client button (< 1024px) */}
+      <button
+        type="button"
+        onClick={() => {
+          setCreateError(null);
+          setModalOpen(true);
+        }}
+        className="fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom))] right-4 z-40 inline-flex min-h-[48px] items-center gap-2 rounded-full bg-ink px-5 text-[13px] font-semibold text-white shadow-card active:scale-95 lg:hidden"
+      >
+        <Plus size={16} />
+        New client
+      </button>
+
+      {/* Client Drawer (bottom sheet on mobile, right-side drawer on md+) */}
       <AnimatePresence>
         {selectedId ? (
-          <div className="fixed inset-0 z-[70] flex justify-end">
+          <div className="fixed inset-0 z-[70] flex items-end justify-center md:items-stretch md:justify-end">
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -518,12 +576,13 @@ export default function ClientsView({
               className="absolute inset-0 bg-ink/20 backdrop-blur-[2px]"
             />
             <motion.aside
-              initial={{ x: "100%" }}
-              animate={{ x: 0 }}
-              exit={{ x: "100%" }}
+              initial={{ y: 24, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: 24, opacity: 0 }}
               transition={{ type: "spring", stiffness: 360, damping: 36 }}
-              className="relative z-10 flex h-full w-full max-w-[440px] flex-col overflow-y-auto rounded-l-[28px] bg-white p-6 shadow-card"
+              className="relative z-10 flex max-h-[92dvh] w-full flex-col overflow-y-auto rounded-t-[28px] bg-white px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 shadow-card md:h-full md:max-h-none md:max-w-[440px] md:rounded-l-[28px] md:rounded-tr-none md:p-6"
             >
+              <div className="mx-auto mb-3 h-1 w-10 shrink-0 rounded-full bg-muted/40 md:hidden" />
               <div className="flex items-start justify-between border-b border-line pb-4">
                 <div>
                   <h2 className="text-[18px] font-semibold leading-tight text-ink">
@@ -539,9 +598,9 @@ export default function ClientsView({
                   type="button"
                   onClick={closeDrawer}
                   aria-label="Close drawer"
-                  className="grid h-8 w-8 place-items-center rounded-full border border-line text-muted hover:bg-tray hover:text-ink"
+                  className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-line text-muted hover:bg-tray hover:text-ink md:h-8 md:w-8"
                 >
-                  <X size={15} />
+                  <X size={16} />
                 </button>
               </div>
 
@@ -596,35 +655,35 @@ export default function ClientsView({
                         value={editNotes}
                         onChange={(e) => setEditNotes(e.target.value)}
                         placeholder="Internal context, preferences, or reminders..."
-                        className="mt-1.5 w-full resize-none rounded-xl border border-line bg-tray/50 px-3 py-2 text-[12px] text-ink outline-none transition-colors placeholder:text-muted/70 focus:border-forest focus:bg-white"
+                        className="mt-1.5 w-full resize-none rounded-xl border border-line bg-tray/50 px-3.5 py-2 text-[16px] text-ink outline-none transition-colors placeholder:text-muted/70 focus:border-forest focus:bg-white sm:px-3 sm:text-[12px]"
                       />
                     </label>
 
                     {drawerError ? (
-                      <p className="text-[11px] font-medium text-[#b4503e]">
+                      <p role="alert" className="text-[12px] font-medium text-[#b4503e] sm:text-[11px]">
                         {drawerError}
                       </p>
                     ) : saveMessage ? (
-                      <p className="text-[11px] font-medium text-[#2f7a4d]">
+                      <p className="text-[12px] font-medium text-[#2f7a4d] sm:text-[11px]">
                         {saveMessage}
                       </p>
                     ) : null}
 
-                    <div className="flex items-center justify-between pt-1">
+                    <div className="flex items-center justify-between gap-2 pt-1">
                       <button
                         type="button"
                         onClick={handleArchiveToggle}
                         disabled={saving}
-                        className="flex items-center gap-1.5 rounded-xl border border-line px-3 py-2 text-[12px] font-medium text-ink transition-colors hover:bg-tray disabled:opacity-50"
+                        className="flex min-h-[44px] items-center gap-1.5 rounded-xl border border-line px-3.5 py-2 text-[13px] font-medium text-ink transition-colors hover:bg-tray disabled:opacity-50 sm:min-h-0 sm:px-3 sm:text-[12px]"
                       >
                         {drawerClient.is_archived ? (
                           <>
-                            <ArchiveRestore size={13} />
+                            <ArchiveRestore size={14} />
                             Restore
                           </>
                         ) : (
                           <>
-                            <Archive size={13} />
+                            <Archive size={14} />
                             Archive
                           </>
                         )}
@@ -633,7 +692,7 @@ export default function ClientsView({
                       <button
                         type="submit"
                         disabled={saving}
-                        className="rounded-xl bg-ink px-4 py-2 text-[12px] font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+                        className="min-h-[44px] rounded-xl bg-ink px-4 py-2 text-[13px] font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50 sm:min-h-0 sm:text-[12px] sm:font-medium"
                       >
                         {saving ? "Saving..." : "Save changes"}
                       </button>
@@ -703,10 +762,10 @@ export default function ClientsView({
         ) : null}
       </AnimatePresence>
 
-      {/* New Client Modal */}
+      {/* New Client Modal (bottom sheet on mobile, centered on sm+) */}
       <AnimatePresence>
         {modalOpen ? (
-          <div className="fixed inset-0 z-[75] flex items-center justify-center p-4">
+          <div className="fixed inset-0 z-[75] flex items-end justify-center sm:items-center sm:p-4">
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -715,13 +774,14 @@ export default function ClientsView({
               className="absolute inset-0 bg-ink/25 backdrop-blur-[2px]"
             />
             <motion.div
-              initial={{ opacity: 0, y: 12, scale: 0.98 }}
+              initial={{ opacity: 0, y: 20, scale: 0.98 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 8, scale: 0.98 }}
+              exit={{ opacity: 0, y: 16, scale: 0.98 }}
               transition={{ duration: 0.2 }}
-              className="relative z-10 w-full max-w-[460px] rounded-[28px] bg-white p-6 shadow-card"
+              className="relative z-10 flex max-h-[92dvh] w-full max-w-[460px] flex-col overflow-hidden rounded-t-[28px] bg-white px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 shadow-card sm:rounded-[28px] sm:p-6"
             >
-              <div className="flex items-start justify-between border-b border-line pb-4">
+              <div className="mx-auto mb-3 h-1 w-10 shrink-0 rounded-full bg-muted/40 sm:hidden" />
+              <div className="flex shrink-0 items-start justify-between border-b border-line pb-4">
                 <div>
                   <h2 className="text-[18px] font-semibold text-ink">
                     New client
@@ -734,13 +794,13 @@ export default function ClientsView({
                   type="button"
                   onClick={() => setModalOpen(false)}
                   aria-label="Close modal"
-                  className="grid h-8 w-8 place-items-center rounded-full border border-line text-muted hover:bg-tray hover:text-ink"
+                  className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-line text-muted hover:bg-tray hover:text-ink sm:h-8 sm:w-8"
                 >
-                  <X size={15} />
+                  <X size={16} />
                 </button>
               </div>
 
-              <form onSubmit={handleCreateClient} className="mt-4 space-y-3.5">
+              <form onSubmit={handleCreateClient} className="mt-4 space-y-3.5 overflow-y-auto">
                 <InputField
                   label="Name *"
                   required
@@ -755,7 +815,7 @@ export default function ClientsView({
                   onChange={setNewEmail}
                   placeholder="asha@threadline.com"
                 />
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <InputField
                     label="Company"
                     value={newCompany}
@@ -778,12 +838,12 @@ export default function ClientsView({
                     value={newNotes}
                     onChange={(e) => setNewNotes(e.target.value)}
                     placeholder="Optional internal notes..."
-                    className="mt-1.5 w-full resize-none rounded-xl border border-line bg-tray/50 px-3 py-2 text-[12px] text-ink outline-none transition-colors placeholder:text-muted/70 focus:border-forest focus:bg-white"
+                    className="mt-1.5 w-full resize-none rounded-xl border border-line bg-tray/50 px-3.5 py-2 text-[16px] text-ink outline-none transition-colors placeholder:text-muted/70 focus:border-forest focus:bg-white sm:px-3 sm:text-[12px]"
                   />
                 </label>
 
                 {createError ? (
-                  <p className="text-[11px] font-medium text-[#b4503e]">
+                  <p role="alert" className="text-[12px] font-medium text-[#b4503e] sm:text-[11px]">
                     {createError}
                   </p>
                 ) : null}
@@ -792,14 +852,14 @@ export default function ClientsView({
                   <button
                     type="button"
                     onClick={() => setModalOpen(false)}
-                    className="rounded-xl border border-line px-3.5 py-2 text-[12px] font-medium text-ink hover:bg-tray"
+                    className="min-h-[44px] flex-1 rounded-xl border border-line px-3.5 py-2 text-[13px] font-medium text-ink hover:bg-tray sm:min-h-0 sm:flex-none sm:text-[12px]"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={creating}
-                    className="rounded-xl bg-ink px-4 py-2 text-[12px] font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+                    className="min-h-[44px] flex-1 rounded-xl bg-ink px-4 py-2 text-[13px] font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50 sm:min-h-0 sm:flex-none sm:text-[12px] sm:font-medium"
                   >
                     {creating ? "Creating..." : "Create client"}
                   </button>

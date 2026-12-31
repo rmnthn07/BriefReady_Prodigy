@@ -29,6 +29,7 @@ export function ResponsesTab({
   const router = useRouter();
   const [reconciling, setReconciling] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [expandedOlder, setExpandedOlder] = useState<Record<string, boolean>>({});
 
   const visibleRounds = [...rounds]
     .filter((round) => round.status === 'sent' || round.status === 'answered')
@@ -88,13 +89,13 @@ export function ResponsesTab({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 pb-[calc(4.75rem+env(safe-area-inset-bottom))] md:pb-0">
       {latestAnsweredRound && (
-        <div className="flex items-center justify-end gap-2">
+        <div className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 flex items-center justify-end gap-2 md:static md:inset-auto">
           {isLatestReconciled ? (
             <Link
               href={`/projects/${projectId}/review?roundId=${latestAnsweredRound.id}`}
-              className="rounded-full bg-ink px-4 py-2 text-[12px] font-semibold text-white transition hover:opacity-90"
+              className="flex min-h-[48px] w-full items-center justify-center rounded-2xl bg-ink px-4 py-2 text-[13px] font-semibold text-white shadow-card transition hover:opacity-90 md:min-h-0 md:w-auto md:rounded-full md:text-[12px] md:shadow-none"
             >
               Review changes
             </Link>
@@ -103,7 +104,7 @@ export function ResponsesTab({
               type="button"
               disabled={reconciling}
               onClick={() => void handleReconcile(latestAnsweredRound.id)}
-              className="rounded-full bg-ink px-4 py-2 text-[12px] font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+              className="min-h-[48px] w-full rounded-2xl bg-ink px-4 py-2 text-[13px] font-semibold text-white shadow-card transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60 md:min-h-0 md:w-auto md:rounded-full md:text-[12px] md:shadow-none"
             >
               {reconciling ? 'Reconciling…' : 'Reconcile answers'}
             </button>
@@ -130,22 +131,39 @@ export function ResponsesTab({
         </div>
       )}
 
-      {visibleRounds.map((round) => {
+      {visibleRounds.map((round, roundIdx) => {
         const roundResponses = responses.filter((r) => r.round_id === round.id);
         const extraNotes = roundResponses.filter((r) => r.question_id === null);
+        const isOlder = roundIdx > 0;
+        const isCollapsed = isOlder && !expandedOlder[round.id];
 
         return (
           <section key={round.id} className="space-y-3">
-            <div className="flex items-center justify-between border-b border-line pb-2">
-              <h3 className="text-[13px] font-semibold text-ink">
-                Round {round.round_no}
-              </h3>
-              <span className="rounded-full bg-tray px-2.5 py-0.5 text-[11px] font-medium text-muted">
-                {round.status === 'sent' ? 'Sent' : 'Answered'}
-              </span>
-            </div>
+            {isOlder ? (
+              <button
+                type="button"
+                aria-expanded={!isCollapsed}
+                onClick={() => setExpandedOlder((prev) => ({ ...prev, [round.id]: !prev[round.id] }))}
+                className="flex min-h-[44px] w-full items-center justify-between rounded-xl border border-line bg-tray/50 px-3.5 py-2 text-left text-[13px] font-semibold text-ink hover:bg-tray"
+              >
+                <span>Round {round.round_no}</span>
+                <span className="flex items-center gap-2 text-[11px] font-medium text-muted">
+                  <span>{round.status === 'sent' ? 'Sent' : 'Answered'}</span>
+                  <span>· {isCollapsed ? 'Show' : 'Hide'}</span>
+                </span>
+              </button>
+            ) : (
+              <div className="flex items-center justify-between border-b border-line pb-2">
+                <h3 className="text-[13px] font-semibold text-ink">
+                  Round {round.round_no}
+                </h3>
+                <span className="rounded-full bg-tray px-2.5 py-0.5 text-[11px] font-medium text-muted">
+                  {round.status === 'sent' ? 'Sent' : 'Answered'}
+                </span>
+              </div>
+            )}
 
-            {round.status === 'sent' ? (
+            {isCollapsed ? null : round.status === 'sent' ? (
               <div className="rounded-2xl border border-dashed border-line bg-tray/40 px-4 py-6 text-center text-[12px] text-muted">
                 Waiting for the client&apos;s answers
               </div>
@@ -205,7 +223,7 @@ export function ResponsesTab({
                                       href={url}
                                       target="_blank"
                                       rel="noreferrer"
-                                      className="text-[12px] text-muted underline decoration-line underline-offset-2 hover:text-ink"
+                                      className="break-all text-[12px] text-muted underline decoration-line underline-offset-2 hover:text-ink"
                                     >
                                       {url}
                                     </a>

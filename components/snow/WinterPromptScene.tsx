@@ -1,8 +1,9 @@
 'use client';
 
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowUp, AudioLines, FileText, Image as ImageIcon, Mic, Plus } from 'lucide-react';
+import { ArrowUp, ArrowUpRight, AudioLines, FileText, Image as ImageIcon, Mic, Plus, X } from 'lucide-react';
 import BoxLoader from '@/components/ui/box-loader';
 import {
   createAccumulation,
@@ -31,6 +32,23 @@ const PLACEHOLDER_LINES = [
   'Enter your Client request',
   'Spot missing details and clarify before you build.',
 ];
+
+const DRAFT_STORAGE_KEY = 'briefready.prompt.draft';
+
+interface RecentProjectItem {
+  project_id: string;
+  name: string;
+  client_name: string | null;
+  project_status: string;
+}
+
+const STAGE_LABELS: Record<string, string> = {
+  draft: 'Draft',
+  clarifying: 'Clarifying',
+  reconciling: 'Reconciling',
+  updated: 'Updated',
+  finalised: 'Finalised',
+};
 
 const useIsomorphicLayoutEffect =
   typeof window !== 'undefined' ? useLayoutEffect : useEffect;
@@ -137,8 +155,53 @@ export default function WinterPromptScene() {
   const [createError, setCreateError] = useState<string | null>(null);
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
   const [cursorMode, setCursorMode] = useState<CursorMode>('default');
+  const [recentProjects, setRecentProjects] = useState<RecentProjectItem[]>([]);
+  const [recentLoaded, setRecentLoaded] = useState(false);
 
   const noticeTimerRef = useRef<number | null>(null);
+
+  // Restore draft prompt on mount so text survives rotation / reloads
+  useEffect(() => {
+    try {
+      const saved = window.sessionStorage.getItem(DRAFT_STORAGE_KEY);
+      if (saved) setPrompt(saved);
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  useEffect(() => {
+    try {
+      if (prompt) window.sessionStorage.setItem(DRAFT_STORAGE_KEY, prompt);
+      else window.sessionStorage.removeItem(DRAFT_STORAGE_KEY);
+    } catch {
+      // ignore storage errors
+    }
+  }, [prompt]);
+
+  // Load recent projects for compact mobile list below the prompt box (uses existing GET /api/projects)
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await fetch('/api/projects');
+        if (!res.ok) return;
+        const data = (await res.json().catch(() => ({}))) as {
+          projects?: RecentProjectItem[];
+        };
+        if (!cancelled && Array.isArray(data.projects)) {
+          setRecentProjects(data.projects.slice(0, 5));
+        }
+      } catch {
+        // Silent fallback on offline / empty workspace
+      } finally {
+        if (!cancelled) setRecentLoaded(true);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const flashNotice = useCallback((msg: string) => {
     setStatusNotice(msg);
@@ -151,12 +214,14 @@ export default function WinterPromptScene() {
     }, 2800);
   }, []);
 
-  // Adjust textarea height naturally as user types
+  // Adjust textarea height naturally as user types (larger cap on mobile while keeping Review visible)
   useEffect(() => {
     const ta = textareaRef.current;
     if (!ta) return;
+    const isDesktop = window.innerWidth >= 1024;
+    const maxPx = isDesktop ? 180 : Math.min(260, Math.round(window.innerHeight * 0.36));
     ta.style.height = 'auto';
-    ta.style.height = `${Math.min(180, Math.max(52, ta.scrollHeight))}px`;
+    ta.style.height = `${Math.min(maxPx, Math.max(52, ta.scrollHeight))}px`;
   }, [prompt]);
 
   // Close attachment menu when clicking outside or pressing Escape
@@ -498,6 +563,13 @@ export default function WinterPromptScene() {
         await new Promise((resolve) => window.setTimeout(resolve, minDisplayMs - elapsed));
       }
 
+      // Clear persisted draft only after successful creation
+      try {
+        window.sessionStorage.removeItem(DRAFT_STORAGE_KEY);
+      } catch {
+        // ignore
+      }
+
       router.push(`/projects/${data.project.id}`);
     } catch (err) {
       setIsCreating(false);
@@ -523,14 +595,14 @@ export default function WinterPromptScene() {
 
   return (
     <div
-      className={`relative min-h-screen overflow-hidden bg-[#191918] text-[#ecebe6] ${cursorClass}`}
+      className={`relative min-h-dvh overflow-y-auto overflow-x-clip bg-[#191918] text-[#ecebe6] lg:min-h-screen lg:overflow-hidden ${cursorClass}`}
       style={{
         backgroundImage:
           'radial-gradient(circle at 50% 42%, rgba(255,255,255,0.032) 0%, rgba(25,25,24,0) 58%)',
       }}
     >
       {/* Top subtle original plan/preview pill */}
-      <div className="pointer-events-none fixed inset-x-0 top-6 z-30 flex justify-center px-4">
+      <div className="pointer-events-none inset-x-0 z-30 flex justify-center px-4 pt-[max(1rem,env(safe-area-inset-top))] lg:fixed lg:top-6 lg:pt-0">
         <div
           data-snow-ignore="true"
           className="pointer-events-auto inline-flex items-center gap-2 rounded-full border border-white/[0.08] bg-[#222220]/90 px-3.5 py-1.5 text-[12px] text-[#a7a69f] backdrop-blur-sm"
@@ -543,15 +615,15 @@ export default function WinterPromptScene() {
 
       {/* Main centered AI prompt workspace */}
       <main
-        className={`relative z-10 flex min-h-screen flex-col items-center justify-center px-4 pb-16 pt-20 sm:px-6 ${
+        className={`relative z-10 flex min-h-[calc(100dvh-56px)] flex-col items-center justify-center px-4 pb-[max(2rem,env(safe-area-inset-bottom))] pt-6 sm:px-6 lg:min-h-screen lg:pb-16 lg:pt-20 ${
           isReady ? 'opacity-100' : 'opacity-0'
         }`}
       >
         <div className="w-full max-w-[680px]">
           {/* Centered Serif Greeting */}
-          <div className="mb-20 flex min-h-[48px] items-center justify-center gap-3 sm:mb-24 sm:min-h-[54px]">
-            <SolsticeMark className="h-8 w-8 shrink-0 sm:h-9 sm:w-9" />
-            <h1 className="font-literata text-center text-[32px] font-normal leading-tight tracking-[-0.02em] text-[#ecebe6] sm:text-[42px]">
+          <div className="mb-8 flex min-h-[44px] items-center justify-center gap-2.5 sm:mb-12 lg:mb-24 lg:min-h-[54px] lg:gap-3">
+            <SolsticeMark className="h-7 w-7 shrink-0 sm:h-8 sm:w-8 lg:h-9 lg:w-9" />
+            <h1 className="font-literata text-center text-[26px] font-normal leading-tight tracking-[-0.02em] text-[#ecebe6] sm:text-[34px] lg:text-[42px]">
               {greeting}
             </h1>
           </div>
@@ -566,7 +638,7 @@ export default function WinterPromptScene() {
                 {!hasPrompt && (
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-0 top-0 px-5 pb-3 pt-5 text-[15.5px] leading-relaxed text-[#8e8d87] sm:text-[16px]"
+                    className="pointer-events-none absolute inset-x-0 top-0 px-4 pb-3 pt-4 text-[16px] leading-relaxed text-[#8e8d87] sm:px-5 sm:pt-5"
                   >
                     <span>{placeholder}</span>
                     {!isFocused && (
@@ -585,12 +657,12 @@ export default function WinterPromptScene() {
                   onKeyDown={handleKeyDown}
                   rows={1}
                   aria-label="Prompt input"
-                  className="relative w-full resize-none bg-transparent px-5 pb-3 pt-5 text-[15.5px] leading-relaxed text-[#ecebe6] focus:outline-none sm:text-[16px]"
+                  className="relative w-full resize-none overflow-y-auto bg-transparent px-4 pb-3 pt-4 text-[16px] leading-relaxed text-[#ecebe6] focus:outline-none sm:px-5 sm:pt-5"
                 />
               </div>
 
               {/* Bottom toolbar */}
-              <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 pb-3.5 pt-1">
+              <div className="flex items-center justify-between gap-2 px-3 pb-3 pt-1 sm:px-3.5 sm:pb-3.5">
                 <div className="flex items-center gap-2">
                   <div ref={attachMenuRef} className="relative" data-snow-ignore="true">
                     <button
@@ -599,12 +671,12 @@ export default function WinterPromptScene() {
                       aria-haspopup="menu"
                       aria-expanded={attachOpen}
                       onClick={() => setAttachOpen((prev) => !prev)}
-                      className={`grid h-8 w-8 place-items-center rounded-full text-[#a9a8a1] transition-colors hover:bg-white/[0.07] hover:text-[#ecebe6] ${
+                      className={`grid h-11 w-11 place-items-center rounded-full text-[#a9a8a1] transition-colors hover:bg-white/[0.07] hover:text-[#ecebe6] lg:h-8 lg:w-8 ${
                         attachOpen ? 'bg-white/[0.09] text-[#ecebe6]' : ''
                       }`}
                     >
                       <Plus
-                        size={17}
+                        size={18}
                         strokeWidth={1.9}
                         className={`transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                           attachOpen ? 'rotate-45' : 'rotate-0'
@@ -612,12 +684,12 @@ export default function WinterPromptScene() {
                       />
                     </button>
 
-                    {/* Smooth attachment popover menu */}
+                    {/* Desktop/tablet smooth popover menu (>= 640px) */}
                     <div
                       role="menu"
                       aria-label="Attachment options"
                       aria-hidden={!attachOpen}
-                      className={`absolute left-0 top-11 z-40 w-[210px] origin-top-left rounded-2xl border border-white/[0.1] bg-[#2a2a28]/95 p-1.5 shadow-[0_18px_48px_-12px_rgba(0,0,0,0.72)] backdrop-blur-md transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                      className={`absolute left-0 top-12 z-40 hidden w-[210px] origin-top-left rounded-2xl border border-white/[0.1] bg-[#2a2a28]/95 p-1.5 shadow-[0_18px_48px_-12px_rgba(0,0,0,0.72)] backdrop-blur-md transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] sm:block lg:top-11 ${
                         attachOpen
                           ? 'pointer-events-auto translate-y-0 scale-100 opacity-100'
                           : 'pointer-events-none -translate-y-2 scale-95 opacity-0'
@@ -645,7 +717,7 @@ export default function WinterPromptScene() {
                     </div>
                   </div>
 
-                  <span className="inline-flex items-center rounded-full border border-white/[0.06] bg-[#383835] px-3 py-1 text-[12.5px] font-medium text-[#f2f1ec]">
+                  <span className="inline-flex min-h-[34px] items-center rounded-full border border-white/[0.06] bg-[#383835] px-3 py-1 text-[12.5px] font-medium text-[#f2f1ec] lg:min-h-0">
                     Chat
                   </span>
                 </div>
@@ -657,25 +729,25 @@ export default function WinterPromptScene() {
                       <button
                         type={canSubmit ? 'submit' : 'button'}
                         aria-label={canSubmit ? 'Review prompt' : 'Voice mode'}
-                        className={`inline-flex h-8 min-w-8 items-center justify-center overflow-hidden rounded-full transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                        className={`inline-flex h-11 min-w-11 items-center justify-center overflow-hidden rounded-full transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] lg:h-8 lg:min-w-8 ${
                           canSubmit
-                            ? 'max-w-[120px] bg-[#d9815f] px-3.5 text-[#191918] hover:brightness-105 active:scale-95'
-                            : 'max-w-[32px] px-0 text-[#a9a8a1] hover:bg-white/[0.07] hover:text-[#ecebe6]'
+                            ? 'max-w-[136px] bg-[#d9815f] px-4 text-[#191918] hover:brightness-105 active:scale-95 lg:max-w-[120px] lg:px-3.5'
+                            : 'max-w-[44px] px-0 text-[#a9a8a1] hover:bg-white/[0.07] hover:text-[#ecebe6] lg:max-w-[32px]'
                         }`}
                       >
                         <span
-                          className={`overflow-hidden whitespace-nowrap text-[12.5px] font-semibold tracking-[-0.01em] transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                          className={`overflow-hidden whitespace-nowrap text-[13px] font-semibold tracking-[-0.01em] transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] lg:text-[12.5px] ${
                             canSubmit
-                              ? 'mr-1.5 max-w-[60px] opacity-100 delay-100'
+                              ? 'mr-1.5 max-w-[68px] opacity-100 delay-100 lg:max-w-[60px]'
                               : 'mr-0 max-w-0 opacity-0'
                           }`}
                         >
                           Review
                         </span>
                         {canSubmit ? (
-                          <ArrowUp size={15} strokeWidth={2.25} className="shrink-0" />
+                          <ArrowUp size={16} strokeWidth={2.25} className="shrink-0" />
                         ) : (
-                          <AudioLines size={16} strokeWidth={1.85} className="shrink-0" />
+                          <AudioLines size={17} strokeWidth={1.85} className="shrink-0" />
                         )}
                       </button>
                     );
@@ -689,20 +761,121 @@ export default function WinterPromptScene() {
           {createError && (
             <div
               data-snow-ignore="true"
-              className="mt-4 flex items-center justify-between gap-3 rounded-2xl border border-[#d9815f]/30 bg-[#2a211e]/95 px-4 py-2.5 text-[12.5px] text-[#f0c7b7]"
+              role="alert"
+              className="mt-4 flex items-center justify-between gap-3 rounded-2xl border border-[#d9815f]/30 bg-[#2a211e]/95 px-4 py-2 text-[13px] text-[#f0c7b7]"
             >
-              <span>{createError}</span>
+              <span className="min-w-0 flex-1">{createError}</span>
               <button
                 type="button"
                 onClick={() => setCreateError(null)}
-                className="text-[11.5px] text-[#d9815f] hover:underline"
+                className="min-h-[44px] shrink-0 px-2 text-[12px] font-medium text-[#d9815f] hover:underline lg:min-h-0"
               >
                 Dismiss
               </button>
             </div>
           )}
+
+          {/* Compact Recent Projects list on phones/tablets (< 1024px) */}
+          {recentLoaded && recentProjects.length > 0 && !isFocused && (
+            <section
+              data-snow-ignore="true"
+              aria-label="Recent projects"
+              className="mt-8 w-full lg:hidden"
+            >
+              <div className="mb-2 flex items-center justify-between px-1">
+                <h2 className="text-[12px] font-medium uppercase tracking-wider text-[#8e8d87]">
+                  Recent projects
+                </h2>
+                <Link
+                  href="/projects"
+                  className="inline-flex min-h-[44px] items-center gap-1 px-2 text-[12px] font-medium text-[#d9815f]"
+                >
+                  View all
+                  <ArrowUpRight size={13} />
+                </Link>
+              </div>
+              <ul className="divide-y divide-white/[0.07] overflow-hidden rounded-2xl border border-white/[0.08] bg-[#222220]/90">
+                {recentProjects.map((p) => (
+                  <li key={p.project_id}>
+                    <Link
+                      href={`/projects/${p.project_id}`}
+                      className="flex min-h-[52px] items-center justify-between gap-3 px-4 py-2.5 active:bg-white/[0.06]"
+                    >
+                      <div className="min-w-0">
+                        <div className="truncate text-[14px] font-medium text-[#ecebe6]">
+                          {p.name}
+                        </div>
+                        {p.client_name && (
+                          <div className="truncate text-[12px] text-[#8e8d87]">
+                            {p.client_name}
+                          </div>
+                        )}
+                      </div>
+                      <span className="shrink-0 rounded-full bg-white/[0.07] px-2.5 py-1 text-[11px] font-medium text-[#c5c4bd]">
+                        {STAGE_LABELS[p.project_status] ?? p.project_status}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
         </div>
       </main>
+
+      {/* Mobile attachment bottom sheet (< 640px) */}
+      {attachOpen && (
+        <div
+          data-snow-ignore="true"
+          className="fixed inset-0 z-50 flex items-end sm:hidden"
+        >
+          <button
+            type="button"
+            aria-label="Close attachment options"
+            onClick={() => setAttachOpen(false)}
+            className="absolute inset-0 bg-black/50 backdrop-blur-[2px]"
+          />
+          <div
+            role="menu"
+            aria-label="Attachment options"
+            className="relative z-10 w-full rounded-t-[24px] border-t border-white/[0.1] bg-[#262624] px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3"
+          >
+            <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-white/20" />
+            <div className="mb-2 flex items-center justify-between px-1">
+              <span className="text-[14px] font-semibold text-[#ecebe6]">Add to request</span>
+              <button
+                type="button"
+                aria-label="Close"
+                onClick={() => setAttachOpen(false)}
+                className="grid h-11 w-11 place-items-center rounded-full text-[#a9a8a1]"
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <div className="space-y-1">
+              {[
+                { label: 'Media', Icon: ImageIcon },
+                { label: 'Document', Icon: FileText },
+                { label: 'Voice', Icon: Mic },
+              ].map(({ label, Icon }) => (
+                <button
+                  key={label}
+                  type="button"
+                  role="menuitem"
+                  disabled
+                  className="flex min-h-[48px] w-full cursor-not-allowed items-center justify-between rounded-xl px-3.5 text-left text-[15px] text-[#7e7d77]"
+                >
+                  <span className="flex items-center gap-3">
+                    <Icon size={18} strokeWidth={1.75} className="text-[#6f6e68]" />
+                    <span>{label}</span>
+                  </span>
+                  <span className="text-[12px] text-[#66655f]">Soon</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Full-screen Box Loader transition while the project view is set up */}
       {isCreating && (
@@ -710,9 +883,9 @@ export default function WinterPromptScene() {
           data-snow-ignore="true"
           role="status"
           aria-live="polite"
-          className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#191918]/95 backdrop-blur-sm transition-opacity duration-300"
+          className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#191918]/95 px-6 text-center backdrop-blur-sm transition-opacity duration-300"
         >
-          <div className="mb-28">
+          <div className="mb-20 sm:mb-28">
             <BoxLoader />
           </div>
           <p className="font-literata text-[22px] font-normal tracking-[-0.015em] text-[#ecebe6]">
@@ -726,7 +899,7 @@ export default function WinterPromptScene() {
 
       {/* Subtle transient event toast (built snowman / burst / reset) */}
       {statusNotice && (
-        <div className="pointer-events-none fixed inset-x-0 bottom-6 z-30 flex justify-center px-4">
+        <div className="pointer-events-none fixed inset-x-0 bottom-[max(1.5rem,env(safe-area-inset-bottom))] z-30 flex justify-center px-4">
           <div className="rounded-full border border-white/[0.08] bg-[#242422]/90 px-3.5 py-1.5 text-[12px] text-[#dcdbd4] shadow-lg backdrop-blur-sm">
             {statusNotice}
           </div>

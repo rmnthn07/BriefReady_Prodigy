@@ -10,7 +10,9 @@ import {
   Flag,
   LayoutDashboard,
   Lock,
+  MoreHorizontal,
   Pencil,
+  Send,
   Sparkles,
   X,
 } from "lucide-react";
@@ -125,6 +127,7 @@ export default function WorkspaceShell({
   const { selectedId, selectedSource, selectionVersion, setSelected } = useWorkspaceSelection();
   const [askAboutId, setAskAboutId] = useState<string | null>(null);
   const [sendModalOpen, setSendModalOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [overlapPopoverIndex, setOverlapPopoverIndex] = useState<number | null>(null);
   const [editingField, setEditingField] = useState<"project" | "client" | null>(null);
   const [draftName, setDraftName] = useState("");
@@ -560,19 +563,19 @@ export default function WorkspaceShell({
                       cancelEditingMeta();
                     }
                   }}
-                  className="w-40 rounded-md border border-line bg-white px-2 py-0.5 text-[11px] text-ink outline-none focus:border-forest"
+                  className="w-40 rounded-md border border-line bg-white px-2 py-1 text-[16px] text-ink outline-none focus:border-forest md:py-0.5 md:text-[11px]"
                 />
               ) : (
                 <button
                   type="button"
                   onClick={() => startEditingMeta("client")}
                   title="Click to edit client name"
-                  className="group inline-flex min-w-0 items-center gap-1 rounded px-1 py-0.5 -ml-1 transition-colors hover:bg-white/70 hover:text-ink"
+                  className="group -ml-1 inline-flex min-h-[32px] min-w-0 items-center gap-1 rounded px-1 py-0.5 transition-colors hover:bg-white/70 hover:text-ink md:min-h-0"
                 >
                   <span className="truncate">{clientLabel}</span>
                   <Pencil
                     size={10}
-                    className="shrink-0 opacity-0 transition-opacity group-hover:opacity-70"
+                    className="shrink-0 opacity-60 transition-opacity md:opacity-0 md:group-hover:opacity-70"
                   />
                 </button>
               )}
@@ -596,21 +599,21 @@ export default function WorkspaceShell({
                       cancelEditingMeta();
                     }
                   }}
-                  className="w-full max-w-[420px] rounded-lg border border-line bg-white px-2.5 py-0.5 text-[19px] font-semibold leading-tight tracking-tight text-ink outline-none focus:border-forest md:text-[21px]"
+                  className="w-full max-w-[420px] rounded-lg border border-line bg-white px-2.5 py-1 text-[16px] font-semibold leading-tight tracking-tight text-ink outline-none focus:border-forest md:py-0.5 md:text-[21px]"
                 />
               ) : (
                 <button
                   type="button"
                   onClick={() => startEditingMeta("project")}
                   title="Click to edit project name"
-                  className="group inline-flex min-w-0 items-center gap-1.5 rounded-lg px-1.5 py-0.5 -ml-1.5 text-left transition-colors hover:bg-white/70"
+                  className="group -ml-1.5 inline-flex min-h-[36px] min-w-0 items-center gap-1.5 rounded-lg px-1.5 py-0.5 text-left transition-colors hover:bg-white/70 md:min-h-0"
                 >
-                  <h1 className="truncate text-[20px] font-semibold leading-tight tracking-tight text-ink md:text-[22px]">
+                  <h1 className="truncate text-[18px] font-semibold leading-tight tracking-tight text-ink md:text-[22px]">
                     {project.name}
                   </h1>
                   <Pencil
                     size={13}
-                    className="shrink-0 text-muted opacity-0 transition-opacity group-hover:opacity-80"
+                    className="shrink-0 text-muted opacity-60 transition-opacity md:opacity-0 md:group-hover:opacity-80"
                   />
                 </button>
               )}
@@ -619,6 +622,22 @@ export default function WorkspaceShell({
               </span>
             </div>
           </div>
+        </div>
+
+        {/* Mobile right controls (< 768px) — ensures every desktop action is reachable */}
+        <div className="flex shrink-0 items-center gap-1.5 md:hidden">
+          <AnimatedThemeToggler className="h-11 w-11 bg-white shadow-pill" />
+          <button
+            type="button"
+            aria-label="Workspace actions"
+            onClick={() => setMobileMenuOpen(true)}
+            className="relative grid h-11 w-11 place-items-center rounded-full bg-white text-ink shadow-pill"
+          >
+            <MoreHorizontal size={18} />
+            {unreadNotificationsCount > 0 ? (
+              <span className="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full bg-[#e5483b]" />
+            ) : null}
+          </button>
         </div>
 
         {/* Desktop right controls */}
@@ -677,12 +696,12 @@ export default function WorkspaceShell({
         </div>
       </header>
 
-      {/* Mobile two-segment switcher: Request | Brief */}
+      {/* Mobile two-segment switcher: Client request | Brief */}
       <div className="shrink-0 md:hidden">
         <div className="relative grid grid-cols-2 rounded-full bg-white p-1 shadow-pill">
           {(
             [
-              { key: "request", label: "Request" },
+              { key: "request", label: "Client request" },
               { key: "brief", label: "Brief" },
             ] as const
           ).map((seg) => {
@@ -693,7 +712,7 @@ export default function WorkspaceShell({
                 type="button"
                 onClick={() => setMobilePanel(seg.key)}
                 className={cn(
-                  "relative z-10 rounded-full py-2 text-[12px] font-semibold transition-colors",
+                  "relative z-10 min-h-[44px] rounded-full py-2 text-[13px] font-semibold transition-colors",
                   active ? "text-white" : "text-muted"
                 )}
               >
@@ -720,7 +739,7 @@ export default function WorkspaceShell({
             mobilePanel === "request" ? "flex" : "hidden md:flex"
           )}
         >
-          <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line px-5 py-4">
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3.5 md:px-5 md:py-4">
             <div className="flex items-center gap-2">
               <Lock size={14} className="text-muted" />
               <span className="text-[14px] font-semibold text-ink">
@@ -849,8 +868,8 @@ export default function WorkspaceShell({
             mobilePanel === "brief" ? "flex" : "hidden md:flex"
           )}
         >
-          <div className="shrink-0 border-b border-line px-5 py-3.5">
-            <div className="flex items-center gap-1 overflow-x-auto rounded-2xl bg-tray p-1">
+          <div className="shrink-0 border-b border-line px-3 py-2.5 md:px-5 md:py-3.5">
+            <div className="no-scrollbar flex items-center gap-1 overflow-x-auto rounded-2xl bg-tray p-1">
               {TABS.map((t) => {
                 const active = tab === t.key;
                 return (
@@ -859,7 +878,7 @@ export default function WorkspaceShell({
                     type="button"
                     onClick={() => handleTabChange(t.key)}
                     className={cn(
-                      "relative z-10 shrink-0 whitespace-nowrap rounded-xl px-3.5 py-2 text-[12px] font-medium transition-colors",
+                      "relative z-10 min-h-[42px] shrink-0 whitespace-nowrap rounded-xl px-3.5 py-2 text-[12px] font-medium transition-colors md:min-h-0",
                       active ? "text-ink" : "text-muted hover:text-ink"
                     )}
                   >
@@ -981,7 +1000,91 @@ export default function WorkspaceShell({
         </Card>
       </div>
 
-      {mobilePanel === "request" && selectedId && selectedRequirement ? (
+      {/* Mobile workspace actions sheet (< 768px) */}
+      {mobileMenuOpen ? (
+        <div className="fixed inset-0 z-[75] flex items-end md:hidden">
+          <button
+            type="button"
+            aria-label="Close actions"
+            onClick={() => setMobileMenuOpen(false)}
+            className="absolute inset-0 bg-ink/25 backdrop-blur-[2px]"
+          />
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Workspace actions"
+            className="relative z-10 w-full rounded-t-[28px] border-t border-line bg-white px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 shadow-card"
+          >
+            <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-muted/40" />
+            <div className="mb-3 flex items-center justify-between">
+              <div>
+                <h2 className="text-[16px] font-semibold text-ink">Project actions</h2>
+                <p className="text-[12px] text-muted">{STAGE_LABEL[project.status]}</p>
+              </div>
+              <button
+                type="button"
+                aria-label="Close"
+                onClick={() => setMobileMenuOpen(false)}
+                className="grid h-11 w-11 place-items-center rounded-full border border-line text-muted"
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <div className="space-y-1.5">
+              {(() => {
+                const draftRound =
+                  bundle.questionRounds.find((r) => r.status === "draft") ?? null;
+                const hasDraftQuestions = Boolean(
+                  draftRound && draftRound.questions.length > 0
+                );
+                const hasSentOrLink =
+                  bundle.portalLinkExists ||
+                  bundle.questionRounds.some((r) => r.status === "sent");
+                const canOpen = hasDraftQuestions || hasSentOrLink;
+                return (
+                  <button
+                    type="button"
+                    disabled={!canOpen}
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      setSendModalOpen(true);
+                    }}
+                    className="flex min-h-[52px] w-full items-center gap-3 rounded-2xl bg-tray/60 px-4 text-left text-[14px] font-medium text-ink disabled:opacity-50"
+                  >
+                    <Send size={17} />
+                    <span>{hasDraftQuestions ? "Send questions to client" : "Client portal link"}</span>
+                  </button>
+                );
+              })()}
+              <Link
+                href="/dashboard"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex min-h-[52px] w-full items-center gap-3 rounded-2xl px-4 text-[14px] font-medium text-ink hover:bg-tray/60"
+              >
+                <LayoutDashboard size={17} />
+                <span>Dashboard</span>
+              </Link>
+              <Link
+                href="/approvals"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex min-h-[52px] w-full items-center justify-between rounded-2xl px-4 text-[14px] font-medium text-ink hover:bg-tray/60"
+              >
+                <span className="flex items-center gap-3">
+                  <Bell size={17} />
+                  <span>Approvals &amp; updates</span>
+                </span>
+                {unreadNotificationsCount > 0 ? (
+                  <span className="grid h-5 min-w-[20px] place-items-center rounded-full bg-[#e5483b] px-1.5 text-[10px] font-bold text-white">
+                    {unreadNotificationsCount > 9 ? "9+" : unreadNotificationsCount}
+                  </span>
+                ) : null}
+              </Link>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {selectedId && selectedRequirement && mobilePanel === "request" ? (
         <div className="fixed inset-0 z-40 md:hidden">
           <button type="button" aria-label="Close requirement details" onClick={() => handleSelection(null, "keyboard")} className="absolute inset-0 bg-black/15" />
           <section
@@ -1010,9 +1113,9 @@ export default function WorkspaceShell({
             </div>
             {selectedRequirement.clarification_note ? <p className="mt-3 text-[11px] leading-relaxed text-ink">{selectedRequirement.clarification_note}</p> : null}
             <div className="mt-3 flex flex-wrap gap-1.5"><span className="rounded-full bg-tray px-2 py-1 text-[9px] text-muted">{selectedRequirement.evidence_source === "builder" ? "Added by you" : selectedRequirement.evidence_source === "client_response" ? "From client answer" : selectedRequirement.category === "missing" ? "AI analysis" : "From request"}</span><span className="rounded-full bg-tray px-2 py-1 text-[9px] text-muted">{selectedRequirement.kind}</span></div>
-            <div className="mt-4 flex gap-2 border-t border-line pt-3">
-              <button type="button" onClick={() => void handleFlagChange(selectedRequirement.id, !selectedRequirement.flagged).catch((error) => setWarnings([error instanceof Error ? error.message : "Unable to save flag."]))} className="inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-2 text-[11px] font-medium text-ink"><Flag size={13} />{selectedRequirement.flagged ? "Unflag" : "Flag"}</button>
-              <button type="button" onClick={() => handleAskAbout(selectedRequirement.id)} className="rounded-lg bg-ink px-3 py-2 text-[11px] font-semibold text-white">Ask about this</button>
+            <div className="mt-4 flex gap-2.5 border-t border-line pt-3">
+              <button type="button" onClick={() => void handleFlagChange(selectedRequirement.id, !selectedRequirement.flagged).catch((error) => setWarnings([error instanceof Error ? error.message : "Unable to save flag."]))} className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-line px-3 py-2 text-[13px] font-medium text-ink"><Flag size={14} />{selectedRequirement.flagged ? "Unflag" : "Flag"}</button>
+              <button type="button" onClick={() => handleAskAbout(selectedRequirement.id)} className="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-xl bg-ink px-3 py-2 text-[13px] font-semibold text-white">Ask about this</button>
             </div>
           </section>
         </div>

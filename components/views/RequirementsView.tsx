@@ -311,7 +311,7 @@ export default function RequirementsView({
           )}
         </div>
 
-        <div className="mt-4 flex flex-wrap gap-2">
+        <div className="no-scrollbar mt-4 flex flex-nowrap gap-2 overflow-x-auto pb-1 lg:flex-wrap lg:overflow-visible lg:pb-0">
           {segments.map((s) => {
             const active = chip === s.key;
             return (
@@ -321,7 +321,7 @@ export default function RequirementsView({
                 onClick={() => setChip(active ? "all" : s.key)}
                 aria-pressed={active}
                 className={cn(
-                  "flex items-center gap-2 rounded-full border px-3 py-1.5 text-[11px] transition-colors",
+                  "flex min-h-[40px] shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-[12px] transition-colors lg:min-h-0 lg:px-3 lg:text-[11px]",
                   active
                     ? "border-ink bg-ink text-white"
                     : "border-line bg-white text-ink hover:bg-tray"
@@ -339,7 +339,7 @@ export default function RequirementsView({
       </Card>
 
       {recentProjects.length > 0 ? (
-        <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:gap-4 xl:grid-cols-4">
           {recentProjects.slice(0, 8).map((p) => {
             const confirmed = Number(p.confirmed_count ?? 0);
             const unclear = Number(p.unclear_count ?? 0);
@@ -396,16 +396,16 @@ export default function RequirementsView({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <label className="flex items-center gap-2 rounded-xl border border-line px-3 py-2 text-[12px] font-medium hover:bg-tray">
-              <ListFilter size={13} className="text-muted" />
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+            <label className="flex min-h-[44px] flex-1 items-center gap-2 rounded-xl border border-line px-3 py-2 text-[12px] font-medium hover:bg-tray sm:min-h-0 sm:flex-none">
+              <ListFilter size={13} className="shrink-0 text-muted" />
               <select
                 value={kindFilter}
                 onChange={(e) =>
                   setKindFilter(e.target.value as "all" | RequirementKind)
                 }
                 aria-label="Filter by requirement type"
-                className="bg-transparent text-[12px] font-medium text-ink outline-none"
+                className="w-full bg-transparent text-[16px] font-medium text-ink outline-none sm:text-[12px]"
               >
                 {KIND_OPTIONS.map((k) => (
                   <option key={k.value} value={k.value}>
@@ -419,7 +419,7 @@ export default function RequirementsView({
               type="button"
               onClick={handleExportCsv}
               disabled={filtered.length === 0}
-              className="flex items-center gap-2 rounded-xl border border-line px-3 py-2 text-[12px] font-medium hover:bg-tray disabled:opacity-50"
+              className="flex min-h-[44px] shrink-0 items-center gap-2 rounded-xl border border-line px-3.5 py-2 text-[12px] font-medium hover:bg-tray disabled:opacity-50 sm:min-h-0 sm:px-3"
             >
               <Download size={13} className="text-muted" /> CSV
             </button>
@@ -443,72 +443,119 @@ export default function RequirementsView({
             </p>
           </div>
         ) : (
-          <div className="mt-3 overflow-x-auto">
-            <table className="w-full text-left text-[12px]">
-              <thead className="text-[10px] text-muted">
-                <tr className="border-b border-line">
-                  <th className="pb-2 font-medium">Requirement</th>
-                  <th className="pb-2 font-medium">Type</th>
-                  <th className="pb-2 font-medium">Status</th>
-                  <th className="pb-2 font-medium">Evidence</th>
-                  <th className="pb-2 font-medium">Source</th>
-                  <th className="pb-2 font-medium">Updated</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filtered.map((r) => {
-                  const badge = getStatusBadge(r);
-                  return (
-                    <tr
-                      key={r.id}
-                      onClick={() =>
-                        router.push(`/projects/${r.project_id}?req=${r.id}`)
-                      }
-                      className="cursor-pointer border-b border-line/70 transition-colors last:border-0 hover:bg-tray/60"
+          <>
+            {/* Mobile compact requirement cards (< 768px) */}
+            <ul className="mt-3 divide-y divide-line md:hidden">
+              {filtered.map((r) => {
+                const badge = getStatusBadge(r);
+                return (
+                  <li key={r.id}>
+                    <Link
+                      href={`/projects/${r.project_id}?req=${r.id}`}
+                      className="block py-3.5 active:bg-tray/50"
                     >
-                      <td className="max-w-[320px] py-3 pr-4">
-                        <div className="truncate font-semibold text-ink">
-                          <span className="mr-1.5 text-muted">{r.req_key}</span>
-                          {r.description}
+                      <div className="flex items-start justify-between gap-2.5">
+                        <div className="min-w-0">
+                          <span className="text-[11px] font-semibold text-muted">
+                            {r.req_key} · {r.projects.name}
+                          </span>
+                          <p className="mt-0.5 line-clamp-2 text-[13.5px] font-semibold leading-snug text-ink">
+                            {r.description}
+                          </p>
                         </div>
-                        <div className="truncate text-[10px] text-muted">
-                          {r.projects.name}
-                        </div>
-                      </td>
-                      <td className="py-3 pr-4 capitalize text-ink">
-                        {r.kind}
-                      </td>
-                      <td className="py-3 pr-4">
                         <span
                           className={cn(
-                            "rounded-full px-2.5 py-1 text-[10px] font-medium",
+                            "shrink-0 rounded-full px-2.5 py-1 text-[10px] font-medium",
                             badge.className
                           )}
                         >
                           {badge.label}
                         </span>
-                      </td>
-                      <td className="max-w-[240px] py-3 pr-4">
-                        {r.evidence_quote ? (
-                          <span className="line-clamp-1 italic text-muted">
-                            &ldquo;{r.evidence_quote}&rdquo;
+                      </div>
+                      {r.evidence_quote && (
+                        <p className="mt-1.5 line-clamp-1 text-[12px] italic text-muted">
+                          &ldquo;{r.evidence_quote}&rdquo;
+                        </p>
+                      )}
+                      <div className="mt-1.5 flex items-center gap-2 text-[11px] text-muted">
+                        <span className="capitalize">{r.kind}</span>
+                        <span>·</span>
+                        <span>{SOURCE_LABELS[r.evidence_source]}</span>
+                      </div>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+
+            {/* Tablet/Desktop table (>= 768px) */}
+            <div className="mt-3 hidden overflow-x-auto md:block">
+              <table className="w-full text-left text-[12px]">
+                <thead className="text-[10px] text-muted">
+                  <tr className="border-b border-line">
+                    <th className="pb-2 font-medium">Requirement</th>
+                    <th className="pb-2 font-medium">Type</th>
+                    <th className="pb-2 font-medium">Status</th>
+                    <th className="pb-2 font-medium">Evidence</th>
+                    <th className="pb-2 font-medium">Source</th>
+                    <th className="pb-2 font-medium">Updated</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filtered.map((r) => {
+                    const badge = getStatusBadge(r);
+                    return (
+                      <tr
+                        key={r.id}
+                        onClick={() =>
+                          router.push(`/projects/${r.project_id}?req=${r.id}`)
+                        }
+                        className="cursor-pointer border-b border-line/70 transition-colors last:border-0 hover:bg-tray/60"
+                      >
+                        <td className="max-w-[320px] py-3 pr-4">
+                          <div className="truncate font-semibold text-ink">
+                            <span className="mr-1.5 text-muted">{r.req_key}</span>
+                            {r.description}
+                          </div>
+                          <div className="truncate text-[10px] text-muted">
+                            {r.projects.name}
+                          </div>
+                        </td>
+                        <td className="py-3 pr-4 capitalize text-ink">
+                          {r.kind}
+                        </td>
+                        <td className="py-3 pr-4">
+                          <span
+                            className={cn(
+                              "rounded-full px-2.5 py-1 text-[10px] font-medium",
+                              badge.className
+                            )}
+                          >
+                            {badge.label}
                           </span>
-                        ) : (
-                          <span className="text-muted">none</span>
-                        )}
-                      </td>
-                      <td className="py-3 pr-4 text-ink">
-                        {SOURCE_LABELS[r.evidence_source]}
-                      </td>
-                      <td className="py-3 text-muted">
-                        {formatDate(r.updated_at ?? r.created_at)}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                        </td>
+                        <td className="max-w-[240px] py-3 pr-4">
+                          {r.evidence_quote ? (
+                            <span className="line-clamp-1 italic text-muted">
+                              &ldquo;{r.evidence_quote}&rdquo;
+                            </span>
+                          ) : (
+                            <span className="text-muted">none</span>
+                          )}
+                        </td>
+                        <td className="py-3 pr-4 text-ink">
+                          {SOURCE_LABELS[r.evidence_source]}
+                        </td>
+                        <td className="py-3 text-muted">
+                          {formatDate(r.updated_at ?? r.created_at)}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </Card>
     </div>

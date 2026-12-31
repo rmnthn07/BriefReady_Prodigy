@@ -269,22 +269,22 @@ export default function InsightsView({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="relative flex rounded-2xl bg-white/70 p-1 shadow-pill">
+      <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3">
+        <div className="relative grid grid-cols-3 rounded-2xl bg-white/70 p-1 shadow-pill sm:flex">
           {RANGES.map((r) => (
             <button
               key={r}
               type="button"
               onClick={() => setRange(r)}
               className={cn(
-                "relative z-10 rounded-xl px-4 py-2 text-[12px] font-medium",
+                "relative z-10 min-h-[40px] rounded-xl px-2 py-2 text-[12px] font-medium sm:min-h-0 sm:px-4",
                 range === r ? "text-ink" : "text-muted hover:text-ink"
               )}
             >
               {range === r ? (
                 <motion.span
                   layoutId="insights-range"
-                  className="absolute inset-0 -z-10 rounded-xl bg-white shadow-pill"
+                  className="absolute inset-0 -z-10 rounded-xl bg-white shadow-pill dark:bg-[#3c3c37]"
                   transition={{ type: "spring", stiffness: 420, damping: 34 }}
                 />
               ) : null}
@@ -297,13 +297,13 @@ export default function InsightsView({
           type="button"
           onClick={handleExportCsv}
           disabled={computed.projectsInRange.length === 0}
-          className="flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-[12px] font-semibold shadow-pill transition-opacity hover:opacity-90 disabled:opacity-50"
+          className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-[12px] font-semibold shadow-pill transition-opacity hover:opacity-90 disabled:opacity-50 sm:min-h-0"
         >
           <Download size={13} /> Export CSV
         </button>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <Card className="p-5">
           <div className="text-[11px] text-muted">Projects started</div>
           <div className="mt-2 text-[28px] font-semibold leading-none tracking-tight">
@@ -418,12 +418,16 @@ export default function InsightsView({
                 </span>
               </div>
             </div>
-            <AreaChart
-              a={computed.startedSeries}
-              b={computed.finalisedSeries}
-              labels={computed.labels}
-              play={play}
-            />
+            <div className="overflow-x-auto pb-1 lg:overflow-visible">
+              <div className="min-w-[540px] lg:min-w-0">
+                <AreaChart
+                  a={computed.startedSeries}
+                  b={computed.finalisedSeries}
+                  labels={computed.labels}
+                  play={play}
+                />
+              </div>
+            </div>
           </Card>
 
           <Card className="p-5">

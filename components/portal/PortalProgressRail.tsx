@@ -74,7 +74,7 @@ function RailContent({
   const { currentStep, doneThrough } = getStepProgress(projectStatus, briefStatus);
 
   return (
-    <div className="flex h-full w-full flex-col px-7 py-8 font-bricolage">
+    <div className="flex h-full w-full flex-col px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.5rem,env(safe-area-inset-top))] font-bricolage min-[900px]:px-7 min-[900px]:py-8">
       <div className="flex shrink-0 items-start justify-between gap-3 pb-6">
         <div>
           <h2 className="text-[15px] font-semibold leading-tight text-[#16263A]">
@@ -89,9 +89,9 @@ function RailContent({
           onClick={onClose}
           aria-label="Close project progress"
           aria-expanded={isOpen}
-          className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-[#C5CEC8] text-[#16263A] transition-colors duration-200 ease-out hover:border-[#16263A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B3FD6]"
+          className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-[#C5CEC8] text-[#16263A] transition-colors duration-200 ease-out hover:border-[#16263A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B3FD6] min-[900px]:h-7 min-[900px]:w-7"
         >
-          <X className="h-3.5 w-3.5" aria-hidden="true" />
+          <X className="h-4 w-4 min-[900px]:h-3.5 min-[900px]:w-3.5" aria-hidden="true" />
         </button>
       </div>
 

@@ -149,12 +149,12 @@ export function UpdatedBriefTab({
           </span>
         </div>
 
-        <label className="inline-flex cursor-pointer items-center gap-2 text-[12px] text-muted">
+        <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 text-[12px] text-muted md:min-h-0">
           <input
             type="checkbox"
             checked={showUnchanged}
             onChange={(e) => setShowUnchanged(e.target.checked)}
-            className="h-3.5 w-3.5 rounded border-line accent-ink"
+            className="h-4 w-4 rounded border-line accent-ink md:h-3.5 md:w-3.5"
           />
           <span>Show unchanged ({comparison.unchanged.length})</span>
         </label>

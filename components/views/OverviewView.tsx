@@ -150,14 +150,14 @@ export default function OverviewView({
 
   if (error || !stats) {
     return (
-      <Card className="flex items-center justify-between p-6 text-[12px]">
+      <Card className="flex flex-col items-stretch justify-between gap-3 p-5 text-[13px] sm:flex-row sm:items-center lg:p-6 lg:text-[12px]">
         <span className="text-[#b4503e]">
           {error ?? "Unable to load dashboard overview."}
         </span>
         <button
           type="button"
           onClick={() => router.refresh()}
-          className="rounded-xl border border-line px-3 py-1.5 text-[12px] font-medium hover:bg-tray"
+          className="min-h-[44px] rounded-xl border border-line px-4 py-2 text-[13px] font-medium hover:bg-tray lg:min-h-0 lg:px-3 lg:py-1.5 lg:text-[12px]"
         >
           Retry
         </button>
@@ -219,7 +219,7 @@ export default function OverviewView({
   ];
 
   return (
-    <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+    <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 lg:gap-5">
       <Stat
         play={play}
         tint="#e5eff8"
@@ -237,17 +237,19 @@ export default function OverviewView({
         to={stats.awaitingClientCount}
         subtext="Open rounds & briefs awaiting approval"
       />
-      <Stat
-        play={play}
-        tint="#ece9f6"
-        icon={<GitPullRequest size={17} className="text-[#5d56a0]" />}
-        label="Needs your action"
-        to={stats.needsActionCount}
-        subtext="Pending proposals & change requests"
-      />
+      <div className="col-span-2 lg:col-span-1">
+        <Stat
+          play={play}
+          tint="#ece9f6"
+          icon={<GitPullRequest size={17} className="text-[#5d56a0]" />}
+          label="Needs your action"
+          to={stats.needsActionCount}
+          subtext="Pending proposals & change requests"
+        />
+      </div>
 
-      <Card className="p-5 lg:col-span-2">
-        <div className="flex items-start justify-between">
+      <Card className="col-span-2 p-4 sm:p-5 lg:col-span-2">
+        <div className="flex items-start justify-between gap-2">
           <div>
             <div className="text-[15px] font-semibold">Projects by stage</div>
             <div className="text-[11px] text-muted">
@@ -256,7 +258,7 @@ export default function OverviewView({
           </div>
           <Link
             href="/projects"
-            className="rounded-xl border border-line px-3 py-2 text-[12px] font-medium transition-colors hover:bg-tray"
+            className="inline-flex min-h-[44px] items-center rounded-xl border border-line px-3.5 py-2 text-[12px] font-medium transition-colors hover:bg-tray lg:min-h-0 lg:px-3"
           >
             View all
           </Link>
@@ -268,18 +270,18 @@ export default function OverviewView({
         />
       </Card>
 
-      <Card className="p-5">
+      <Card className="col-span-2 p-4 sm:p-5 lg:col-span-1">
         <div className="flex items-center justify-between">
           <span className="text-[15px] font-semibold">Requirement mix</span>
           <Link
             href="/requirements"
-            className="text-[12px] text-muted hover:text-ink"
+            className="inline-flex min-h-[44px] items-center px-1 text-[12px] text-muted hover:text-ink lg:min-h-0"
           >
             See all
           </Link>
         </div>
-        <div className="mt-3 flex items-center gap-4">
-          <div className="-ml-2 scale-[.88]">
+        <div className="mt-3 flex flex-col items-center gap-4 sm:flex-row lg:flex-row">
+          <div className="scale-[.9] sm:-ml-2 sm:scale-[.88]">
             <Donut
               segments={reqSegments}
               total={reqTotal}
@@ -287,7 +289,7 @@ export default function OverviewView({
               subtitle="Total items"
             />
           </div>
-          <ul className="space-y-3 text-[12px]">
+          <ul className="w-full space-y-2.5 text-[13px] sm:w-auto lg:space-y-3 lg:text-[12px]">
             {reqSegments.map((c) => (
               <li key={c.label} className="flex items-center gap-2">
                 <span
@@ -304,12 +306,12 @@ export default function OverviewView({
         </div>
       </Card>
 
-      <Card className="p-5 lg:col-span-1">
+      <Card className="col-span-2 p-4 sm:p-5 lg:col-span-1">
         <div className="mb-3 flex items-center justify-between">
           <span className="text-[15px] font-semibold">Recent activity</span>
           <Link
             href="/projects"
-            className="text-[12px] text-muted hover:text-ink"
+            className="inline-flex min-h-[44px] items-center px-1 text-[12px] text-muted hover:text-ink lg:min-h-0"
           >
             Projects
           </Link>
@@ -350,12 +352,12 @@ export default function OverviewView({
         )}
       </Card>
 
-      <Card className="p-5 lg:col-span-2">
+      <Card className="col-span-2 p-4 sm:p-5 lg:col-span-2">
         <div className="mb-3 flex items-center justify-between">
           <span className="text-[15px] font-semibold">Needs attention</span>
           <Link
             href="/approvals"
-            className="text-[12px] text-muted hover:text-ink"
+            className="inline-flex min-h-[44px] items-center px-1 text-[12px] text-muted hover:text-ink lg:min-h-0"
           >
             Approvals
           </Link>
