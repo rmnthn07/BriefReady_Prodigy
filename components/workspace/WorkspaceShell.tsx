@@ -8,11 +8,14 @@ import {
   Bell,
   ChevronLeft,
   Flag,
+  LayoutDashboard,
   Lock,
+  Pencil,
   Sparkles,
   X,
 } from "lucide-react";
 import Card from "@/components/ui/Card";
+import { AnimatedThemeToggler } from "@/components/ui/animated-theme-toggler";
 import BriefTab, {
   type RequirementCreateValues,
   type RequirementEditValues,
@@ -123,6 +126,9 @@ export default function WorkspaceShell({
   const [askAboutId, setAskAboutId] = useState<string | null>(null);
   const [sendModalOpen, setSendModalOpen] = useState(false);
   const [overlapPopoverIndex, setOverlapPopoverIndex] = useState<number | null>(null);
+  const [editingField, setEditingField] = useState<"project" | "client" | null>(null);
+  const [draftName, setDraftName] = useState("");
+  const [savingMeta, setSavingMeta] = useState(false);
   const requestScrollRef = useRef<HTMLDivElement>(null);
   const briefScrollRef = useRef<HTMLDivElement>(null);
   const requestPhraseRefs = useRef(new Map<string, HTMLElement[]>());
@@ -133,6 +139,66 @@ export default function WorkspaceShell({
     setStatusToast(message);
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
     toastTimerRef.current = setTimeout(() => setStatusToast(null), 2400);
+  }
+
+  function startEditingMeta(field: "project" | "client") {
+    if (!bundle) return;
+    setEditingField(field);
+    setDraftName(field === "project" ? bundle.project.name : (bundle.client?.name ?? ""));
+  }
+
+  function cancelEditingMeta() {
+    setEditingField(null);
+    setDraftName("");
+  }
+
+  async function saveMetaEdit(field: "project" | "client") {
+    if (!bundle || savingMeta) return;
+    const trimmed = draftName.trim();
+    if (!trimmed) {
+      cancelEditingMeta();
+      return;
+    }
+    const unchanged =
+      field === "project"
+        ? trimmed === bundle.project.name
+        : trimmed === (bundle.client?.name ?? "");
+    if (unchanged) {
+      cancelEditingMeta();
+      return;
+    }
+
+    setSavingMeta(true);
+    try {
+      const response = await fetch(`/api/projects/${bundle.project.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(field === "project" ? { name: trimmed } : { clientName: trimmed }),
+      });
+      const data = (await response.json().catch(() => ({}))) as {
+        project?: WorkspaceProjectBundle["project"];
+        client?: WorkspaceProjectBundle["client"];
+        error?: string;
+      };
+      if (!response.ok || !data.project) {
+        throw new Error(data.error ?? "Unable to save changes.");
+      }
+      setBundle((current) =>
+        current
+          ? {
+              ...current,
+              project: data.project ?? current.project,
+              client: data.client !== undefined ? data.client : current.client,
+            }
+          : current
+      );
+      showToast(field === "project" ? "Project name updated" : "Client name updated");
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Unable to save changes.");
+    } finally {
+      setSavingMeta(false);
+      setEditingField(null);
+    }
   }
 
   async function patchRequirement(
@@ -476,12 +542,78 @@ export default function WorkspaceShell({
                 Projects
               </Link>
               <span>/</span>
-              <span className="truncate">{clientLabel}</span>
+              {editingField === "client" ? (
+                <input
+                  type="text"
+                  autoFocus
+                  value={draftName}
+                  disabled={savingMeta}
+                  placeholder="Client name"
+                  aria-label="Edit client name"
+                  onChange={(e) => setDraftName(e.target.value)}
+                  onBlur={() => void saveMetaEdit("client")}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      void saveMetaEdit("client");
+                    } else if (e.key === "Escape") {
+                      cancelEditingMeta();
+                    }
+                  }}
+                  className="w-40 rounded-md border border-line bg-white px-2 py-0.5 text-[11px] text-ink outline-none focus:border-forest"
+                />
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => startEditingMeta("client")}
+                  title="Click to edit client name"
+                  className="group inline-flex min-w-0 items-center gap-1 rounded px-1 py-0.5 -ml-1 transition-colors hover:bg-white/70 hover:text-ink"
+                >
+                  <span className="truncate">{clientLabel}</span>
+                  <Pencil
+                    size={10}
+                    className="shrink-0 opacity-0 transition-opacity group-hover:opacity-70"
+                  />
+                </button>
+              )}
             </div>
             <div className="flex items-center gap-2.5">
-              <h1 className="truncate text-[20px] font-semibold leading-tight tracking-tight text-ink md:text-[22px]">
-                {project.name}
-              </h1>
+              {editingField === "project" ? (
+                <input
+                  type="text"
+                  autoFocus
+                  value={draftName}
+                  disabled={savingMeta}
+                  placeholder="Project name"
+                  aria-label="Edit project name"
+                  onChange={(e) => setDraftName(e.target.value)}
+                  onBlur={() => void saveMetaEdit("project")}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      void saveMetaEdit("project");
+                    } else if (e.key === "Escape") {
+                      cancelEditingMeta();
+                    }
+                  }}
+                  className="w-full max-w-[420px] rounded-lg border border-line bg-white px-2.5 py-0.5 text-[19px] font-semibold leading-tight tracking-tight text-ink outline-none focus:border-forest md:text-[21px]"
+                />
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => startEditingMeta("project")}
+                  title="Click to edit project name"
+                  className="group inline-flex min-w-0 items-center gap-1.5 rounded-lg px-1.5 py-0.5 -ml-1.5 text-left transition-colors hover:bg-white/70"
+                >
+                  <h1 className="truncate text-[20px] font-semibold leading-tight tracking-tight text-ink md:text-[22px]">
+                    {project.name}
+                  </h1>
+                  <Pencil
+                    size={13}
+                    className="shrink-0 text-muted opacity-0 transition-opacity group-hover:opacity-80"
+                  />
+                </button>
+              )}
               <span className="hidden shrink-0 rounded-full bg-white/85 px-2.5 py-0.5 text-[11px] font-medium text-muted shadow-pill md:inline-flex">
                 {STAGE_LABEL[project.status]}
               </span>
@@ -491,6 +623,14 @@ export default function WorkspaceShell({
 
         {/* Desktop right controls */}
         <div className="hidden shrink-0 items-center gap-2.5 md:flex">
+          <Link
+            href="/dashboard"
+            className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-4 py-2.5 text-[12px] font-medium text-ink shadow-pill transition hover:bg-tray"
+          >
+            <LayoutDashboard size={14} />
+            Dashboard
+          </Link>
+          <AnimatedThemeToggler className="h-11 w-11 bg-white shadow-pill transition-transform hover:-translate-y-0.5" />
           {(() => {
             const draftRound =
               bundle.questionRounds.find((r) => r.status === "draft") ?? null;
@@ -726,7 +866,7 @@ export default function WorkspaceShell({
                     {active ? (
                       <motion.span
                         layoutId="workspace-tab"
-                        className="absolute inset-0 -z-10 rounded-xl bg-white shadow-pill"
+                        className="absolute inset-0 -z-10 rounded-xl bg-white shadow-pill dark:bg-[#3c3c37]"
                         transition={{
                           type: "spring",
                           stiffness: 420,

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { Bell, Plus, Search, X } from "lucide-react";
+import { AnimatedThemeToggler } from "@/components/ui/animated-theme-toggler";
 import { PAGE_META, type NavId } from "@/lib/data";
 import { EASE_BEZIER } from "@/lib/timing";
 import type { CurrentBuilder } from "@/lib/auth/session";
@@ -267,6 +268,11 @@ export default function Header({
               </motion.div>
             ) : null}
           </AnimatePresence>
+        </div>
+
+        {/* Animated Dark / Light theme toggle */}
+        <div data-s>
+          <AnimatedThemeToggler className="h-14 w-14 bg-white shadow-pill transition-transform hover:-translate-y-0.5" />
         </div>
 
         {/* Second round button: New project */}

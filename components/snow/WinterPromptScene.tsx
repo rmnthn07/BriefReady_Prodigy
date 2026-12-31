@@ -1,7 +1,9 @@
 'use client';
 
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowUp, AudioLines, Mic, Plus, RotateCcw, Sparkles } from 'lucide-react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { ArrowUp, AudioLines, FileText, Image as ImageIcon, Mic, Plus } from 'lucide-react';
+import BoxLoader from '@/components/ui/box-loader';
 import {
   createAccumulation,
   depositSnow,
@@ -21,10 +23,56 @@ import {
 } from '@/lib/snow/particles';
 import { updatePhysics } from '@/lib/snow/physics';
 import { attachPointerInput } from '@/lib/snow/pointer';
-import { createInitialSnowmen, drawSnowball, drawSnowman } from '@/lib/snow/snowman';
+import { drawSnowball, drawSnowman } from '@/lib/snow/snowman';
 import type { BoxRect, CursorMode, SnowWorldState } from '@/lib/snow/types';
 
-type PromptMode = 'chat' | 'focus';
+const PLACEHOLDER_LINES = [
+  'Turn messy client messages into clear scope.',
+  'Enter your Client request',
+  'Spot missing details and clarify before you build.',
+];
+
+const useIsomorphicLayoutEffect =
+  typeof window !== 'undefined' ? useLayoutEffect : useEffect;
+
+function getTimeGreeting(): string {
+  const hour = new Date().getHours();
+  let options: string[];
+  if (hour >= 5 && hour < 12) {
+    options = [
+      'Good morning, Man',
+      'Morning, Man',
+      'Fresh morning, Man',
+      'Ready for the day, Man?',
+      'What’s on your mind this morning, Man?',
+    ];
+  } else if (hour >= 12 && hour < 17) {
+    options = [
+      'Good afternoon, Man',
+      'Back at it, Man',
+      'How’s the day going, Man?',
+      'What are we building today, Man?',
+      'Hope the afternoon’s going well, Man',
+    ];
+  } else if (hour >= 17 && hour < 21) {
+    options = [
+      'Good evening, Man',
+      'Evening, Man',
+      'Winding down, Man?',
+      'Still going strong, Man?',
+      'What’s next this evening, Man?',
+    ];
+  } else {
+    options = [
+      'Still up, Man?',
+      'Late night session, Man?',
+      'Burning the midnight oil, Man?',
+      'Quiet hours, Man',
+      'One more thing tonight, Man?',
+    ];
+  }
+  return options[Math.floor(Math.random() * options.length)];
+}
 
 function SolsticeMark({ className }: { className?: string }) {
   return (
@@ -62,18 +110,33 @@ function measureBoxRect(el: HTMLElement | null): BoxRect | null {
   };
 }
 
+function deriveProjectName(requestText: string): string {
+  const cleaned = requestText.replace(/\s+/g, ' ').trim();
+  if (!cleaned) return 'New Project';
+  const words = cleaned.split(' ').slice(0, 6).join(' ');
+  const trimmed = words.replace(/[.,;:!?-]+$/, '');
+  if (trimmed.length <= 48) return trimmed || 'New Project';
+  return `${trimmed.slice(0, 45).trim()}…`;
+}
+
 export default function WinterPromptScene() {
+  const router = useRouter();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const promptBoxRef = useRef<HTMLDivElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const attachMenuRef = useRef<HTMLDivElement | null>(null);
   const worldRef = useRef<SnowWorldState | null>(null);
 
   const [prompt, setPrompt] = useState('');
-  const [mode, setMode] = useState<PromptMode>('chat');
-  const [submittedText, setSubmittedText] = useState<string | null>(null);
+  const [placeholder, setPlaceholder] = useState('');
+  const [isFocused, setIsFocused] = useState(false);
+  const [attachOpen, setAttachOpen] = useState(false);
+  const [greeting, setGreeting] = useState('');
+  const [isReady, setIsReady] = useState(false);
+  const [isCreating, setIsCreating] = useState(false);
+  const [createError, setCreateError] = useState<string | null>(null);
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
   const [cursorMode, setCursorMode] = useState<CursorMode>('default');
-  const [reducedMotion, setReducedMotion] = useState(false);
 
   const noticeTimerRef = useRef<number | null>(null);
 
@@ -88,20 +151,6 @@ export default function WinterPromptScene() {
     }, 2800);
   }, []);
 
-  const handleResetSnow = useCallback(() => {
-    const world = worldRef.current;
-    const box = measureBoxRect(promptBoxRef.current);
-    if (!world || !box) return;
-    world.box = box;
-    world.accumulation = createAccumulation(box.width, box.radius);
-    world.balls = [];
-    world.particles = [];
-    world.snowmen = createInitialSnowmen(box.width);
-    world.nextSnowmanId = world.snowmen.length + 1;
-    spawnSplashParticles(world.particles, box.x + box.width * 0.5, box.y - 10, 14, 0.7, 'sparkle');
-    flashNotice('Fresh snow settled');
-  }, [flashNotice]);
-
   // Adjust textarea height naturally as user types
   useEffect(() => {
     const ta = textareaRef.current;
@@ -110,8 +159,81 @@ export default function WinterPromptScene() {
     ta.style.height = `${Math.min(180, Math.max(52, ta.scrollHeight))}px`;
   }, [prompt]);
 
-  // Main Canvas + Simulation Lifecycle
+  // Close attachment menu when clicking outside or pressing Escape
   useEffect(() => {
+    if (!attachOpen) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (attachMenuRef.current && !attachMenuRef.current.contains(e.target as Node)) {
+        setAttachOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setAttachOpen(false);
+    };
+    window.addEventListener('pointerdown', onPointerDown);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [attachOpen]);
+
+  const hasPrompt = prompt.length > 0;
+
+  // Typewriter placeholder animation (pauses when user types or reduced motion is enabled)
+  useEffect(() => {
+    if (hasPrompt) return;
+
+    const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    if (motionQuery.matches) {
+      setPlaceholder(PLACEHOLDER_LINES[0]);
+      return;
+    }
+
+    let lineIdx = 0;
+    let charIdx = 0;
+    let deleting = false;
+    let timerId: number | null = null;
+    let cancelled = false;
+
+    const step = () => {
+      if (cancelled) return;
+      const line = PLACEHOLDER_LINES[lineIdx];
+
+      if (!deleting) {
+        charIdx += 1;
+        setPlaceholder(line.slice(0, charIdx));
+        if (charIdx >= line.length) {
+          deleting = true;
+          timerId = window.setTimeout(step, 1800);
+        } else {
+          timerId = window.setTimeout(step, 46);
+        }
+      } else {
+        charIdx -= 1;
+        setPlaceholder(line.slice(0, charIdx));
+        if (charIdx <= 0) {
+          deleting = false;
+          lineIdx = (lineIdx + 1) % PLACEHOLDER_LINES.length;
+          timerId = window.setTimeout(step, 320);
+        } else {
+          timerId = window.setTimeout(step, 24);
+        }
+      }
+    };
+
+    timerId = window.setTimeout(step, 260);
+    return () => {
+      cancelled = true;
+      if (timerId !== null) window.clearTimeout(timerId);
+    };
+  }, [hasPrompt]);
+
+  // Main Canvas + Simulation Lifecycle + initial greeting (runs before paint to avoid reload flash)
+  useIsomorphicLayoutEffect(() => {
+    setGreeting(getTimeGreeting());
+    setIsReady(true);
+
     const canvas = canvasRef.current;
     const boxEl = promptBoxRef.current;
     if (!canvas || !boxEl) return;
@@ -121,7 +243,6 @@ export default function WinterPromptScene() {
 
     const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
     let isReduced = motionQuery.matches;
-    setReducedMotion(isReduced);
 
     const initialBox = measureBoxRect(boxEl);
     const width = window.innerWidth;
@@ -135,7 +256,7 @@ export default function WinterPromptScene() {
       flakes: createSnowFlakes(width, height),
       particles: [],
       balls: [],
-      snowmen: createInitialSnowmen(initialWidth),
+      snowmen: [],
       accumulation: createAccumulation(initialWidth, initialBox?.radius ?? 22),
       pointer: {
         pointerId: null,
@@ -152,7 +273,7 @@ export default function WinterPromptScene() {
       windBase: 6.5,
       reducedMotion: isReduced,
       nextBallId: 1,
-      nextSnowmanId: 5,
+      nextSnowmanId: 1,
       onSnowmanBuilt: () => flashNotice('You built a snowman'),
       onSnowmanBurst: () => flashNotice('Snowman burst!'),
     };
@@ -230,7 +351,7 @@ export default function WinterPromptScene() {
         const surfaceY =
           box && b.x >= box.x && b.x <= box.x + box.width && b.y <= box.y + 12
             ? getSnowSurfaceY(world.accumulation, box, b.x)
-            : h - 6;
+            : undefined;
         drawSnowball(ctx, b, surfaceY);
       }
       if (heldBall) {
@@ -311,7 +432,6 @@ export default function WinterPromptScene() {
     const onMotionPrefChange = (e: MediaQueryListEvent) => {
       isReduced = e.matches;
       world.reducedMotion = e.matches;
-      setReducedMotion(e.matches);
     };
     motionQuery.addEventListener('change', onMotionPrefChange);
 
@@ -331,13 +451,16 @@ export default function WinterPromptScene() {
     };
   }, [flashNotice]);
 
-  const handleSubmit = (e?: React.FormEvent) => {
+  const handleSubmit = async (e?: React.FormEvent) => {
     e?.preventDefault();
     const value = prompt.trim();
-    if (!value) return;
-    setSubmittedText(value);
-    setPrompt('');
-    // Gently puff a tiny sparkle on the snow ledge on submit
+    if (!value || isCreating) return;
+
+    setCreateError(null);
+    setAttachOpen(false);
+    setIsCreating(true);
+
+    // Subtle sparkle on submit
     const world = worldRef.current;
     if (world?.box && !world.reducedMotion) {
       spawnSplashParticles(
@@ -347,6 +470,39 @@ export default function WinterPromptScene() {
         8,
         0.55,
         'sparkle'
+      );
+    }
+
+    const startTime = performance.now();
+    try {
+      const response = await fetch('/api/projects', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: deriveProjectName(value),
+          originalRequest: value,
+        }),
+      });
+      const data = (await response.json().catch(() => ({}))) as {
+        project?: { id: string };
+        error?: string;
+      };
+      if (!response.ok || !data.project?.id) {
+        throw new Error(data.error ?? 'Unable to create project. Please try again.');
+      }
+
+      // Keep the Box Loader visible briefly so the transition feels smooth and intentional
+      const elapsed = performance.now() - startTime;
+      const minDisplayMs = 1150;
+      if (elapsed < minDisplayMs) {
+        await new Promise((resolve) => window.setTimeout(resolve, minDisplayMs - elapsed));
+      }
+
+      router.push(`/projects/${data.project.id}`);
+    } catch (err) {
+      setIsCreating(false);
+      setCreateError(
+        err instanceof Error ? err.message : 'Unable to start a new project right now.'
       );
     }
   };
@@ -379,20 +535,24 @@ export default function WinterPromptScene() {
           data-snow-ignore="true"
           className="pointer-events-auto inline-flex items-center gap-2 rounded-full border border-white/[0.08] bg-[#222220]/90 px-3.5 py-1.5 text-[12px] text-[#a7a69f] backdrop-blur-sm"
         >
-          <span>Solstice</span>
+          <span>BriefReady</span>
           <span className="h-1 w-1 rounded-full bg-white/25" aria-hidden="true" />
           <span className="text-[#d9815f]">Winter edition</span>
         </div>
       </div>
 
       {/* Main centered AI prompt workspace */}
-      <main className="relative z-10 flex min-h-screen flex-col items-center justify-center px-4 pb-16 pt-20 sm:px-6">
+      <main
+        className={`relative z-10 flex min-h-screen flex-col items-center justify-center px-4 pb-16 pt-20 sm:px-6 ${
+          isReady ? 'opacity-100' : 'opacity-0'
+        }`}
+      >
         <div className="w-full max-w-[680px]">
           {/* Centered Serif Greeting */}
-          <div className="mb-12 flex items-center justify-center gap-3 sm:mb-14">
+          <div className="mb-20 flex min-h-[48px] items-center justify-center gap-3 sm:mb-24 sm:min-h-[54px]">
             <SolsticeMark className="h-8 w-8 shrink-0 sm:h-9 sm:w-9" />
-            <h1 className="font-literata text-[32px] font-normal leading-tight tracking-[-0.02em] text-[#ecebe6] sm:text-[42px]">
-              Good morning, Man
+            <h1 className="font-literata text-center text-[32px] font-normal leading-tight tracking-[-0.02em] text-[#ecebe6] sm:text-[42px]">
+              {greeting}
             </h1>
           </div>
 
@@ -402,141 +562,167 @@ export default function WinterPromptScene() {
             className="relative rounded-[22px] border border-white/[0.09] bg-[#262624] shadow-[0_24px_70px_-28px_rgba(0,0,0,0.75)] transition-colors focus-within:border-white/[0.16]"
           >
             <form onSubmit={handleSubmit} className="flex flex-col">
-              <textarea
-                ref={textareaRef}
-                value={prompt}
-                onChange={(e) => setPrompt(e.target.value)}
-                onKeyDown={handleKeyDown}
-                placeholder="How can I help you today?"
-                rows={1}
-                aria-label="Prompt input"
-                className="w-full resize-none bg-transparent px-5 pb-3 pt-5 text-[15.5px] leading-relaxed text-[#ecebe6] placeholder:text-[#8e8d87] focus:outline-none sm:text-[16px]"
-              />
+              <div className="relative">
+                {!hasPrompt && (
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-0 top-0 px-5 pb-3 pt-5 text-[15.5px] leading-relaxed text-[#8e8d87] sm:text-[16px]"
+                  >
+                    <span>{placeholder}</span>
+                    {!isFocused && (
+                      <span
+                        className="ml-[2px] inline-block h-[1.1em] w-[1.5px] translate-y-[2px] animate-pulse bg-[#b5b4ad]"
+                      />
+                    )}
+                  </div>
+                )}
+                <textarea
+                  ref={textareaRef}
+                  value={prompt}
+                  onChange={(e) => setPrompt(e.target.value)}
+                  onFocus={() => setIsFocused(true)}
+                  onBlur={() => setIsFocused(false)}
+                  onKeyDown={handleKeyDown}
+                  rows={1}
+                  aria-label="Prompt input"
+                  className="relative w-full resize-none bg-transparent px-5 pb-3 pt-5 text-[15.5px] leading-relaxed text-[#ecebe6] focus:outline-none sm:text-[16px]"
+                />
+              </div>
 
               {/* Bottom toolbar */}
               <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 pb-3.5 pt-1">
                 <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    aria-label="Add attachment"
-                    className="grid h-8 w-8 place-items-center rounded-full text-[#a9a8a1] transition-colors hover:bg-white/[0.07] hover:text-[#ecebe6]"
-                  >
-                    <Plus size={17} strokeWidth={1.9} />
-                  </button>
+                  <div ref={attachMenuRef} className="relative" data-snow-ignore="true">
+                    <button
+                      type="button"
+                      aria-label="Add attachment"
+                      aria-haspopup="menu"
+                      aria-expanded={attachOpen}
+                      onClick={() => setAttachOpen((prev) => !prev)}
+                      className={`grid h-8 w-8 place-items-center rounded-full text-[#a9a8a1] transition-colors hover:bg-white/[0.07] hover:text-[#ecebe6] ${
+                        attachOpen ? 'bg-white/[0.09] text-[#ecebe6]' : ''
+                      }`}
+                    >
+                      <Plus
+                        size={17}
+                        strokeWidth={1.9}
+                        className={`transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                          attachOpen ? 'rotate-45' : 'rotate-0'
+                        }`}
+                      />
+                    </button>
 
-                  <div
-                    role="tablist"
-                    aria-label="Interaction mode"
-                    className="inline-flex items-center rounded-full border border-white/[0.06] bg-[#1e1e1c] p-0.5 text-[12.5px]"
-                  >
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={mode === 'chat'}
-                      onClick={() => setMode('chat')}
-                      className={`rounded-full px-3 py-1 font-medium transition-colors ${
-                        mode === 'chat'
-                          ? 'bg-[#383835] text-[#f2f1ec]'
-                          : 'text-[#96958e] hover:text-[#d5d4ce]'
+                    {/* Smooth attachment popover menu */}
+                    <div
+                      role="menu"
+                      aria-label="Attachment options"
+                      aria-hidden={!attachOpen}
+                      className={`absolute left-0 top-11 z-40 w-[210px] origin-top-left rounded-2xl border border-white/[0.1] bg-[#2a2a28]/95 p-1.5 shadow-[0_18px_48px_-12px_rgba(0,0,0,0.72)] backdrop-blur-md transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                        attachOpen
+                          ? 'pointer-events-auto translate-y-0 scale-100 opacity-100'
+                          : 'pointer-events-none -translate-y-2 scale-95 opacity-0'
                       }`}
                     >
-                      Chat
-                    </button>
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={mode === 'focus'}
-                      onClick={() => setMode('focus')}
-                      className={`rounded-full px-3 py-1 font-medium transition-colors ${
-                        mode === 'focus'
-                          ? 'bg-[#383835] text-[#f2f1ec]'
-                          : 'text-[#96958e] hover:text-[#d5d4ce]'
-                      }`}
-                    >
-                      Focus
-                    </button>
+                      {[
+                        { label: 'Media', Icon: ImageIcon },
+                        { label: 'Document', Icon: FileText },
+                        { label: 'Voice', Icon: Mic },
+                      ].map(({ label, Icon }) => (
+                        <button
+                          key={label}
+                          type="button"
+                          role="menuitem"
+                          disabled
+                          className="flex w-full cursor-not-allowed items-center justify-between rounded-xl px-3 py-2 text-left text-[13.5px] text-[#7e7d77]"
+                        >
+                          <span className="flex items-center gap-2.5">
+                            <Icon size={16} strokeWidth={1.75} className="text-[#6f6e68]" />
+                            <span>{label}</span>
+                          </span>
+                          <span className="text-[11px] text-[#66655f]">Soon</span>
+                        </button>
+                      ))}
+                    </div>
                   </div>
+
+                  <span className="inline-flex items-center rounded-full border border-white/[0.06] bg-[#383835] px-3 py-1 text-[12.5px] font-medium text-[#f2f1ec]">
+                    Chat
+                  </span>
                 </div>
 
                 <div className="flex items-center gap-1.5">
-                  <span className="mr-1.5 hidden text-[12.5px] text-[#9b9a93] sm:inline">
-                    <span className="font-medium text-[#d4d3cc]">Solstice 2.4</span>{' '}
-                    <span className="text-[#8a8982]">Balanced</span>
-                  </span>
-
-                  <button
-                    type="button"
-                    aria-label="Voice input"
-                    className="grid h-8 w-8 place-items-center rounded-full text-[#a9a8a1] transition-colors hover:bg-white/[0.07] hover:text-[#ecebe6]"
-                  >
-                    <Mic size={16} strokeWidth={1.85} />
-                  </button>
-
-                  {prompt.trim().length > 0 ? (
-                    <button
-                      type="submit"
-                      aria-label="Submit prompt"
-                      className="grid h-8 w-8 place-items-center rounded-full bg-[#d9815f] text-[#191918] transition-transform hover:scale-105 active:scale-95"
-                    >
-                      <ArrowUp size={16} strokeWidth={2.2} />
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      aria-label="Voice mode"
-                      className="grid h-8 w-8 place-items-center rounded-full text-[#a9a8a1] transition-colors hover:bg-white/[0.07] hover:text-[#ecebe6]"
-                    >
-                      <AudioLines size={16} strokeWidth={1.85} />
-                    </button>
-                  )}
+                  {(() => {
+                    const canSubmit = prompt.trim().length > 0;
+                    return (
+                      <button
+                        type={canSubmit ? 'submit' : 'button'}
+                        aria-label={canSubmit ? 'Review prompt' : 'Voice mode'}
+                        className={`inline-flex h-8 min-w-8 items-center justify-center overflow-hidden rounded-full transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                          canSubmit
+                            ? 'max-w-[120px] bg-[#d9815f] px-3.5 text-[#191918] hover:brightness-105 active:scale-95'
+                            : 'max-w-[32px] px-0 text-[#a9a8a1] hover:bg-white/[0.07] hover:text-[#ecebe6]'
+                        }`}
+                      >
+                        <span
+                          className={`overflow-hidden whitespace-nowrap text-[12.5px] font-semibold tracking-[-0.01em] transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                            canSubmit
+                              ? 'mr-1.5 max-w-[60px] opacity-100 delay-100'
+                              : 'mr-0 max-w-0 opacity-0'
+                          }`}
+                        >
+                          Review
+                        </span>
+                        {canSubmit ? (
+                          <ArrowUp size={15} strokeWidth={2.25} className="shrink-0" />
+                        ) : (
+                          <AudioLines size={16} strokeWidth={1.85} className="shrink-0" />
+                        )}
+                      </button>
+                    );
+                  })()}
                 </div>
               </div>
             </form>
           </div>
 
-          {/* Quiet hint + Reset control */}
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 px-2 text-[11.5px] text-[#787770]">
-            <span>
-              {reducedMotion
-                ? 'Reduced motion enabled · Falling snow is paused.'
-                : 'Drag snow from the ledge to scoop · Throw at snowmen or stack 3 balls to build one'}
-            </span>
-            <button
-              type="button"
-              onClick={handleResetSnow}
-              className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[#8f8e86] transition-colors hover:bg-white/[0.06] hover:text-[#d5d4ce]"
-            >
-              <RotateCcw size={11} />
-              Reset snow
-            </button>
-          </div>
-
-          {/* Submitted prompt echo (proves prompt box never gets blocked) */}
-          {submittedText && (
+          {/* Error notice if project creation fails */}
+          {createError && (
             <div
               data-snow-ignore="true"
-              className="mt-5 rounded-2xl border border-white/[0.08] bg-[#222220]/90 px-4 py-3 text-[13px] text-[#d5d4ce]"
+              className="mt-4 flex items-center justify-between gap-3 rounded-2xl border border-[#d9815f]/30 bg-[#2a211e]/95 px-4 py-2.5 text-[12.5px] text-[#f0c7b7]"
             >
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex items-start gap-2.5">
-                  <Sparkles size={15} className="mt-0.5 shrink-0 text-[#d9815f]" />
-                  <div>
-                    <p className="font-medium text-[#ecebe6]">Prompt received ({mode})</p>
-                    <p className="mt-0.5 text-[#a7a69f]">&ldquo;{submittedText}&rdquo;</p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setSubmittedText(null)}
-                  className="text-[11.5px] text-[#85847d] transition-colors hover:text-[#ecebe6]"
-                >
-                  Dismiss
-                </button>
-              </div>
+              <span>{createError}</span>
+              <button
+                type="button"
+                onClick={() => setCreateError(null)}
+                className="text-[11.5px] text-[#d9815f] hover:underline"
+              >
+                Dismiss
+              </button>
             </div>
           )}
         </div>
       </main>
+
+      {/* Full-screen Box Loader transition while the project view is set up */}
+      {isCreating && (
+        <div
+          data-snow-ignore="true"
+          role="status"
+          aria-live="polite"
+          className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#191918]/95 backdrop-blur-sm transition-opacity duration-300"
+        >
+          <div className="mb-28">
+            <BoxLoader />
+          </div>
+          <p className="font-literata text-[22px] font-normal tracking-[-0.015em] text-[#ecebe6]">
+            Setting up your project
+          </p>
+          <p className="mt-1.5 text-[13px] text-[#8e8d87]">
+            Preparing your workspace&hellip;
+          </p>
+        </div>
+      )}
 
       {/* Subtle transient event toast (built snowman / burst / reset) */}
       {statusNotice && (

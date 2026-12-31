@@ -89,9 +89,9 @@ export function updateSnowFlakes(flakes: SnowFlake[], ctx: FlakeUpdateContext): 
         const localX = f.x - box.x;
         const ledgeY = box.y;
         if (prevY <= ledgeY + 2 && f.y >= ledgeY - 6) {
-          // Small chance to land so the ledge grows slowly & organically
-          if (Math.random() < 0.55) {
-            onDeposit(localX, 0.16 + f.radius * 0.07, 10 + f.radius * 2);
+          // Most flakes crossing the top edge settle so the ledge grows steadily over time
+          if (Math.random() < 0.9) {
+            onDeposit(localX, 0.55 + f.radius * 0.22, 16 + f.radius * 2.5);
             flakes[i] = spawnFlake(width, height, false);
             continue;
           }

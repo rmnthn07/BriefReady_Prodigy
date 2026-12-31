@@ -224,33 +224,44 @@ export function drawSnowman(
   const y1 = y0 - r0 * 0.78 - r1 * 0.68;
   const y2 = y1 - r1 * 0.78 - r2 * 0.72;
 
-  // Stick arms (behind upper scarf edge, branching gently upward)
+  // Stick arms that wave cutely from the shoulders
   const armBaseY = y1 - r1 * 0.12;
   ctx.strokeStyle = '#6c513e';
   ctx.lineWidth = Math.max(1.25, r1 * 0.14);
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
 
-  // Left stick arm
   const armLen = r1 * 1.55;
-  ctx.beginPath();
-  ctx.moveTo(-r1 * 0.78, armBaseY);
-  ctx.lineTo(-r1 * 0.78 - armLen * 0.85, armBaseY - armLen * 0.55);
-  ctx.moveTo(-r1 * 0.78 - armLen * 0.52, armBaseY - armLen * 0.34);
-  ctx.lineTo(-r1 * 0.78 - armLen * 0.72, armBaseY - armLen * 0.76);
-  ctx.moveTo(-r1 * 0.78 - armLen * 0.62, armBaseY - armLen * 0.4);
-  ctx.lineTo(-r1 * 0.78 - armLen * 1.0, armBaseY - armLen * 0.26);
-  ctx.stroke();
+  const leftWave = Math.sin(time * 2.8 + snowman.phase) * 0.22 - 0.08;
+  const rightWave = Math.sin(time * 3.6 + snowman.phase + 0.9) * 0.34 - 0.16;
 
-  // Right stick arm
+  // Left stick arm (pivots from shoulder)
+  ctx.save();
+  ctx.translate(-r1 * 0.78, armBaseY);
+  ctx.rotate(leftWave);
   ctx.beginPath();
-  ctx.moveTo(r1 * 0.78, armBaseY);
-  ctx.lineTo(r1 * 0.78 + armLen * 0.85, armBaseY - armLen * 0.58);
-  ctx.moveTo(r1 * 0.78 + armLen * 0.52, armBaseY - armLen * 0.35);
-  ctx.lineTo(r1 * 0.78 + armLen * 0.7, armBaseY - armLen * 0.78);
-  ctx.moveTo(r1 * 0.78 + armLen * 0.64, armBaseY - armLen * 0.42);
-  ctx.lineTo(r1 * 0.78 + armLen * 1.02, armBaseY - armLen * 0.24);
+  ctx.moveTo(0, 0);
+  ctx.lineTo(-armLen * 0.85, -armLen * 0.55);
+  ctx.moveTo(-armLen * 0.52, -armLen * 0.34);
+  ctx.lineTo(-armLen * 0.72, -armLen * 0.76);
+  ctx.moveTo(-armLen * 0.62, -armLen * 0.4);
+  ctx.lineTo(-armLen * 1.0, -armLen * 0.26);
   ctx.stroke();
+  ctx.restore();
+
+  // Right stick arm (cheerful little wave)
+  ctx.save();
+  ctx.translate(r1 * 0.78, armBaseY);
+  ctx.rotate(rightWave);
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(armLen * 0.85, -armLen * 0.58);
+  ctx.moveTo(armLen * 0.52, -armLen * 0.35);
+  ctx.lineTo(armLen * 0.7, -armLen * 0.78);
+  ctx.moveTo(armLen * 0.64, -armLen * 0.42);
+  ctx.lineTo(armLen * 1.02, -armLen * 0.24);
+  ctx.stroke();
+  ctx.restore();
 
   // Bottom, middle, and head spheres
   drawShadedSphere(ctx, 0, y0, r0);

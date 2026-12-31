@@ -3,7 +3,7 @@ import { spawnSplashParticles } from './particles';
 import { isPointOverSnowman } from './snowman';
 import type { CursorMode, PointerSample, SnowBall, SnowWorldState } from './types';
 
-const MAX_BALL_RADIUS = 18;
+const MAX_BALL_RADIUS = 19;
 const MIN_BALL_RADIUS = 6.2;
 const MAX_THROW_SPEED = 980;
 const VELOCITY_WINDOW_MS = 110;
@@ -210,26 +210,29 @@ export function attachPointerInput({ world, onCursorChange }: AttachPointerOptio
     ball.vRot = (x - prevX) * 0.08;
     ball.rotation += (x - prevX) * 0.04;
 
-    // Grow the snowball as it sweeps through snow on the ledge!
+    // Grow the snowball as it is grabbed and rolled along the snow ledge on the prompt box
     if (world.box) {
       const distMoved = Math.hypot(x - ball.lastSweepX, y - ball.lastSweepY);
       if (
-        distMoved >= 6 &&
+        distMoved >= 5 &&
         x >= world.box.x + 2 &&
         x <= world.box.x + world.box.width - 2
       ) {
         const surfaceY = getSnowSurfaceY(world.accumulation, world.box, x);
-        if (y >= surfaceY - ball.radius - 10 && y <= world.box.y + 16) {
+        if (y >= surfaceY - ball.radius - 18 && y <= world.box.y + 24) {
           const localX = x - world.box.x;
           const scoopAmount = scoopSnow(
             world.accumulation,
             localX,
-            Math.max(12, ball.radius * 1.15),
-            1.65
+            Math.max(13, ball.radius * 1.25),
+            2.1
           );
-          if (scoopAmount > 0.08) {
-            ball.radius = Math.min(MAX_BALL_RADIUS, ball.radius + Math.min(0.95, scoopAmount * 0.095));
-            if (Math.random() < 0.4) {
+          if (scoopAmount > 0.05) {
+            ball.radius = Math.min(
+              MAX_BALL_RADIUS,
+              ball.radius + Math.min(1.15, scoopAmount * 0.14)
+            );
+            if (Math.random() < 0.45) {
               spawnSplashParticles(world.particles, x, surfaceY, 2, 0.35, 'splash');
             }
           }

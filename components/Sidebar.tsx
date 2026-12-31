@@ -88,7 +88,7 @@ function NavButton({
         whileTap={{ scale: 0.9 }}
         className={cn(
           "relative z-10 grid h-11 w-11 shrink-0 place-items-center transition-colors",
-          active ? "text-white" : "text-[#55554f] group-hover:text-ink"
+          active ? "text-white dark:text-[#191918]" : "text-[#55554f] group-hover:text-ink"
         )}
       >
         <Icon size={18} strokeWidth={1.7} />
@@ -96,7 +96,7 @@ function NavButton({
       <span
         className={cn(
           "relative z-10 overflow-hidden whitespace-nowrap text-[13.5px] font-medium transition-[opacity,max-width] duration-200 ease-out",
-          active ? "text-white" : "text-[#55554f] group-hover:text-ink",
+          active ? "text-white dark:text-[#191918]" : "text-[#55554f] group-hover:text-ink",
           isCollapsed ? "max-w-0 opacity-0" : "max-w-[140px] pr-3 opacity-100"
         )}
       >
@@ -211,7 +211,7 @@ export default function Sidebar({
               aria-label="Settings"
               className={cn(
                 "group relative flex h-11 w-full items-center rounded-full transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink",
-                resolvedActive === "settings" && "bg-ink text-white hover:text-white"
+                resolvedActive === "settings" && "bg-ink text-white hover:text-white dark:text-[#191918] dark:hover:text-[#191918]"
               )}
             >
               <span className="grid h-11 w-11 shrink-0 place-items-center">
@@ -232,7 +232,7 @@ export default function Sidebar({
               aria-label="Help"
               className={cn(
                 "group relative flex h-11 w-full items-center rounded-full text-[13px] font-medium transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink",
-                resolvedActive === "help" && "bg-ink text-white hover:text-white"
+                resolvedActive === "help" && "bg-ink text-white hover:text-white dark:text-[#191918] dark:hover:text-[#191918]"
               )}
             >
               <span className="grid h-11 w-11 shrink-0 place-items-center">?</span>

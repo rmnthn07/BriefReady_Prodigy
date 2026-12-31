@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import WinterPromptScene from '@/components/snow/WinterPromptScene';
 
 export const metadata: Metadata = {
-  title: 'Solstice · Winter Prompt',
+  title: 'BriefReady · Winter Edition',
   description: 'Interactive winter snow scene around an AI prompt box.',
 };
 

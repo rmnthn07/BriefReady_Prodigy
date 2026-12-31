@@ -6,6 +6,7 @@ import { AlertCircle, Check, Lock, PanelRightOpen, Send } from 'lucide-react';
 import type { AnswerType, ProjectStatus } from '@/lib/db/types';
 import { cn } from '@/lib/cn';
 import { PortalProgressRail } from '@/components/portal/PortalProgressRail';
+import { AnimatedThemeToggler } from '@/components/ui/animated-theme-toggler';
 
 export interface PublicQuestionDTO {
   id: string;
@@ -481,17 +482,25 @@ export function ClientPortalView({
         }
       `}</style>
 
-      {!railOpen && (
-        <button
-          type="button"
-          onClick={() => setRailWithPersist(true)}
-          aria-label="Open project progress"
-          aria-expanded={railOpen}
-          className="fixed right-6 top-6 z-30 grid h-7 w-7 place-items-center rounded-full border border-[#C5CEC8] bg-[#F1F4F1] text-[#16263A] transition-colors duration-200 ease-out hover:border-[#16263A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B3FD6]"
-        >
-          <PanelRightOpen className="h-3.5 w-3.5" aria-hidden="true" />
-        </button>
-      )}
+      <div
+        className={cn(
+          'fixed top-6 z-30 flex items-center gap-2 transition-[right] duration-200 ease-out',
+          railOpen ? 'right-16 min-[900px]:right-[340px]' : 'right-6'
+        )}
+      >
+        <AnimatedThemeToggler className="h-7 w-7 border border-[#C5CEC8] bg-[#F1F4F1] p-1 text-[#16263A] transition-colors duration-200 ease-out hover:border-[#16263A] dark:border-[#3a3a36] dark:bg-[#222220] dark:text-[#ecebe6] dark:hover:border-[#d9815f]" />
+        {!railOpen && (
+          <button
+            type="button"
+            onClick={() => setRailWithPersist(true)}
+            aria-label="Open project progress"
+            aria-expanded={railOpen}
+            className="grid h-7 w-7 place-items-center rounded-full border border-[#C5CEC8] bg-[#F1F4F1] text-[#16263A] transition-colors duration-200 ease-out hover:border-[#16263A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B3FD6] dark:border-[#3a3a36] dark:bg-[#222220] dark:text-[#ecebe6] dark:hover:border-[#d9815f]"
+          >
+            <PanelRightOpen className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        )}
+      </div>
 
       {/* Main column (1fr) */}
       <main className="min-w-0 w-full">

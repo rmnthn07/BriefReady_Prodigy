@@ -1,16 +1,17 @@
 import type { Config } from "tailwindcss";
 
 const config: Config = {
+  darkMode: "class",
   content: ["./app/**/*.{ts,tsx}", "./components/**/*.{ts,tsx}"],
   theme: {
     extend: {
       colors: {
-        ink: "#141414",
-        canvas: "#dcdbd7",
-        frame: "#e6e5e1",
-        tray: "#f1f0ec",
-        line: "#eceae6",
-        muted: "#8a8a85",
+        ink: "rgb(var(--color-ink) / <alpha-value>)",
+        canvas: "rgb(var(--color-canvas) / <alpha-value>)",
+        frame: "rgb(var(--color-frame) / <alpha-value>)",
+        tray: "rgb(var(--color-tray) / <alpha-value>)",
+        line: "rgb(var(--color-line) / <alpha-value>)",
+        muted: "rgb(var(--color-muted) / <alpha-value>)",
         forest: { DEFAULT: "#24527a", deep: "#13293d", soft: "#356a99" },
         mint: "#7db3db",
         sand: "#e6d6a3",
@@ -25,8 +26,8 @@ const config: Config = {
         literata: ["var(--font-literata)", "Georgia", "serif"],
       },
       boxShadow: {
-        card: "0 1px 0 rgba(255,255,255,.9) inset, 0 10px 28px -14px rgba(40,40,30,.14)",
-        pill: "0 1px 0 rgba(255,255,255,.9) inset, 0 6px 18px -10px rgba(40,40,30,.18)",
+        card: "var(--shadow-card)",
+        pill: "var(--shadow-pill)",
       },
     },
   },

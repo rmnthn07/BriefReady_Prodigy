@@ -2,10 +2,48 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --color-ink: 20 20 20;
+  --color-canvas: 220 219 215;
+  --color-frame: 230 229 225;
+  --color-tray: 241 240 236;
+  --color-line: 236 234 230;
+  --color-muted: 138 138 133;
+  --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 10px 28px -14px rgba(40, 40, 30, 0.14);
+  --shadow-pill: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 6px 18px -10px rgba(40, 40, 30, 0.18);
+}
+
+.dark {
+  --color-ink: 236 235 230;
+  --color-canvas: 20 20 19;
+  --color-frame: 25 25 24;
+  --color-tray: 40 40 38;
+  --color-line: 56 56 52;
+  --color-muted: 155 154 147;
+  --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 18px 42px -18px rgba(0, 0, 0, 0.65);
+  --shadow-pill: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 10px 24px -12px rgba(0, 0, 0, 0.6);
+  color-scheme: dark;
+}
+
+/* Smooth circular View Transition for theme switching */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 9999;
+}
+
 html,
 body {
-  background: #dcdbd7;
-  color: #141414;
+  background: rgb(var(--color-canvas));
+  color: rgb(var(--color-ink));
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -81,6 +119,169 @@ body {
   background: #c9c8c3;
   border-radius: 8px;
 }
+.dark ::-webkit-scrollbar-thumb {
+  background: #3d3d39;
+}
+
+/* Warm charcoal dark mode surface, border, and typography mappings */
+html.dark .bg-canvas {
+  background-color: #141413 !important;
+}
+html.dark .bg-frame {
+  background-color: #191918 !important;
+}
+html.dark .bg-white {
+  background-color: #222220 !important;
+}
+html.dark .dark\:bg-\[\#3c3c37\] {
+  background-color: #3c3c37 !important;
+}
+html.dark .bg-white\/95 {
+  background-color: rgba(34, 34, 32, 0.95) !important;
+}
+html.dark .bg-white\/90 {
+  background-color: rgba(34, 34, 32, 0.9) !important;
+}
+html.dark .bg-white\/85 {
+  background-color: rgba(34, 34, 32, 0.85) !important;
+}
+html.dark .bg-white\/80 {
+  background-color: rgba(34, 34, 32, 0.8) !important;
+}
+html.dark .bg-white\/70 {
+  background-color: rgba(38, 38, 36, 0.75) !important;
+}
+html.dark .bg-white\/60 {
+  background-color: rgba(38, 38, 36, 0.65) !important;
+}
+html.dark .bg-tray {
+  background-color: #2c2c29 !important;
+}
+html.dark .bg-tray\/90,
+html.dark .bg-tray\/85,
+html.dark .bg-tray\/80 {
+  background-color: rgba(44, 44, 41, 0.88) !important;
+}
+html.dark .bg-tray\/70,
+html.dark .bg-tray\/60,
+html.dark .bg-tray\/50,
+html.dark .bg-tray\/40 {
+  background-color: rgba(44, 44, 41, 0.65) !important;
+}
+html.dark .hover\:bg-white:hover,
+html.dark .hover\:bg-white\/70:hover,
+html.dark .hover\:bg-white\/80:hover,
+html.dark .hover\:bg-tray:hover,
+html.dark .hover\:bg-tray\/60:hover,
+html.dark .hover\:bg-tray\/80:hover {
+  background-color: #343430 !important;
+}
+html.dark .border-line,
+html.dark .border-line\/70,
+html.dark .border-line\/60 {
+  border-color: #383834 !important;
+}
+html.dark .divide-line > :not([hidden]) ~ :not([hidden]) {
+  border-color: #383834 !important;
+}
+html.dark .text-ink {
+  color: #ecebe6 !important;
+}
+html.dark .text-muted {
+  color: #9b9a93 !important;
+}
+html.dark .hover\:text-ink:hover {
+  color: #ecebe6 !important;
+}
+html.dark .placeholder\:text-muted::placeholder {
+  color: #7c7b75 !important;
+}
+html.dark .bg-ink {
+  background-color: #d9815f !important;
+}
+html.dark .bg-ink.text-white,
+html.dark .bg-ink .text-white,
+html.dark button.bg-ink,
+html.dark a.bg-ink {
+  color: #191918 !important;
+}
+/* Active tab & pill text sitting on top of dark #222220 cards */
+html.dark .shadow-card {
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 18px 42px -18px rgba(0, 0, 0, 0.65) !important;
+}
+html.dark .shadow-pill {
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 10px 24px -12px rgba(0, 0, 0, 0.6) !important;
+}
+html.dark .text-\[\#55554f\],
+html.dark .text-\[\#4f4f4a\],
+html.dark .text-\[\#5e5e58\] {
+  color: #b5b4ac !important;
+}
+html.dark .text-\[\#1e3a5f\] {
+  color: #d9815f !important;
+}
+html.dark .bg-\[\#dff0e4\] {
+  background-color: rgba(110, 180, 132, 0.22) !important;
+  color: #ecebe6 !important;
+}
+html.dark .bg-sand\/60 {
+  background-color: rgba(230, 214, 163, 0.22) !important;
+  color: #ecebe6 !important;
+}
+html.dark .bg-sand {
+  background-color: #c9ae68 !important;
+}
+/* Header icon buttons & disabled buttons crispness in dark mode */
+html.dark button.bg-white,
+html.dark a.bg-white {
+  color: #ecebe6 !important;
+  border-color: #383834 !important;
+}
+html.dark button.bg-white:disabled {
+  color: #7e7d77 !important;
+}
+/* Inline editable inputs in dark mode */
+html.dark input,
+html.dark textarea,
+html.dark select {
+  color: #ecebe6;
+}
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+  color: #7c7b75;
+}
+
+/* Client Portal warm charcoal dark mode */
+html.dark .portal-shell {
+  background-color: #141413 !important;
+  color: #ecebe6 !important;
+}
+html.dark .portal-shell .bg-\[\#F1F4F1\] {
+  background-color: #191918 !important;
+}
+html.dark .portal-shell .bg-\[\#F8FAF8\] {
+  background-color: #222220 !important;
+}
+html.dark .portal-shell .border-\[\#C5CEC8\],
+html.dark .portal-shell .border-\[\#16263A\] {
+  border-color: #3a3a36 !important;
+}
+html.dark .portal-shell .text-\[\#16263A\] {
+  color: #ecebe6 !important;
+}
+html.dark .portal-shell .text-\[\#5B6B7A\] {
+  color: #9b9a93 !important;
+}
+html.dark .portal-shell input,
+html.dark .portal-shell textarea {
+  background-color: #1c1c1a;
+  border-color: #3a3a36;
+  color: #ecebe6;
+}
+html.dark .portal-shell input::placeholder,
+html.dark .portal-shell textarea::placeholder {
+  color: #7c7b75;
+}
 
 @media (prefers-reduced-motion: reduce) {
   [data-r],
@@ -90,5 +291,135 @@ body {
   * {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* Isometric 3D Box Loader (21st.dev @jatin-yadav05) */
+.boxes {
+  --box-size: 32px;
+  --box-duration: 800ms;
+  height: calc(var(--box-size) * 2);
+  width: calc(var(--box-size) * 3);
+  position: relative;
+  transform-style: preserve-3d;
+  transform-origin: 50% 50%;
+  margin-top: calc(var(--box-size) * 1.5 * -1);
+  transform: rotateX(60deg) rotateZ(45deg) rotateY(0deg) translateZ(0px);
+}
+
+.boxes .box {
+  width: var(--box-size);
+  height: var(--box-size);
+  top: 0;
+  left: 0;
+  position: absolute;
+  transform-style: preserve-3d;
+}
+
+.boxes .box-1 {
+  transform: translate(100%, 0);
+  animation: box1 var(--box-duration) linear infinite;
+}
+
+.boxes .box-2 {
+  transform: translate(0, 100%);
+  animation: box2 var(--box-duration) linear infinite;
+}
+
+.boxes .box-3 {
+  transform: translate(100%, 100%);
+  animation: box3 var(--box-duration) linear infinite;
+}
+
+.boxes .box-4 {
+  transform: translate(200%, 0);
+  animation: box4 var(--box-duration) linear infinite;
+}
+
+.boxes .box > .face {
+  --face-bg: #d9815f;
+  --face-top: auto;
+  --face-right: auto;
+  --face-bottom: auto;
+  --face-left: auto;
+  --face-rotate-y: 0deg;
+  --face-rotate-x: 0deg;
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  background: var(--face-bg);
+  top: var(--face-top);
+  right: var(--face-right);
+  bottom: var(--face-bottom);
+  left: var(--face-left);
+  transform: rotateY(var(--face-rotate-y)) rotateX(var(--face-rotate-x))
+    translateZ(calc(var(--box-size) / 2));
+}
+
+.boxes .box > .face-front {
+  --face-bg: #d9815f;
+  --face-top: 0;
+  --face-left: 0;
+}
+
+.boxes .box > .face-right {
+  --face-bg: #b86242;
+  --face-right: 0;
+  --face-rotate-y: 90deg;
+}
+
+.boxes .box > .face-top {
+  --face-bg: #eaa082;
+  --face-rotate-x: -90deg;
+}
+
+.boxes .box > .face-back {
+  --face-bg: #242422;
+  --face-top: 0;
+  --face-left: 0;
+  transform: translateZ(calc(var(--box-size) * 3 * -1));
+}
+
+@keyframes box1 {
+  0%,
+  50% {
+    transform: translate(100%, 0);
+  }
+  100% {
+    transform: translate(200%, 0);
+  }
+}
+
+@keyframes box2 {
+  0% {
+    transform: translate(0, 100%);
+  }
+  50% {
+    transform: translate(0, 0);
+  }
+  100% {
+    transform: translate(100%, 0);
+  }
+}
+
+@keyframes box3 {
+  0%,
+  50% {
+    transform: translate(100%, 100%);
+  }
+  100% {
+    transform: translate(0, 100%);
+  }
+}
+
+@keyframes box4 {
+  0% {
+    transform: translate(200%, 0);
+  }
+  50% {
+    transform: translate(200%, 100%);
+  }
+  100% {
+    transform: translate(100%, 100%);
   }
 }

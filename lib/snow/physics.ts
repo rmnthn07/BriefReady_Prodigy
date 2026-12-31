@@ -1,4 +1,4 @@
-import { depositSnow, getSnowSlopeAt, getSnowSurfaceY } from './accumulation';
+import { depositSnow, getSnowSlopeAt, getSnowSurfaceY, scoopSnow } from './accumulation';
 import { spawnSplashParticles } from './particles';
 import { createSnowmanFromStack, getSnowmanMetrics } from './snowman';
 import type { BoxRect, SnowBall, SnowWorldState } from './types';
@@ -111,35 +111,24 @@ export function updatePhysics(world: SnowWorldState, dt: number): void {
             const rollFriction = Math.pow(0.08, dt);
             b.vx *= rollFriction;
             b.vRot = b.vx / Math.max(4, b.radius);
+
+            // Grow slowly when rolling across snow on the prompt box ledge
+            if (Math.abs(b.vx) > 12 && b.radius < 19) {
+              const scooped = scoopSnow(
+                accumulation,
+                b.x - box.x,
+                Math.max(10, b.radius * 1.05),
+                Math.min(1.1, Math.abs(b.vx) * dt * 0.35)
+              );
+              if (scooped > 0.04) {
+                b.radius = Math.min(19, b.radius + Math.min(0.45, scooped * 0.1));
+                b.y = surfaceY - b.radius;
+              }
+            }
+
             if (Math.abs(b.vx) < 4) b.vx = 0;
           }
         }
-      }
-    }
-
-    // Collide with bottom of viewport (floor bounce & roll)
-    const floorY = viewportHeight - 6;
-    if (b.y + b.radius >= floorY) {
-      grounded = true;
-      const impactVy = b.vy;
-      b.y = floorY - b.radius;
-      if (impactVy > 95) {
-        spawnSplashParticles(
-          particles,
-          b.x,
-          floorY,
-          Math.min(18, Math.round(5 + b.radius * 0.6)),
-          Math.min(1.25, impactVy / 280),
-          'splash'
-        );
-        b.squash = Math.min(1.22, 1 + impactVy / 1000);
-        b.vy = -impactVy * 0.3;
-        b.vx *= 0.76;
-      } else {
-        b.vy = 0;
-        b.vx *= Math.pow(0.12, dt);
-        b.vRot = b.vx / Math.max(4, b.radius);
-        if (Math.abs(b.vx) < 4) b.vx = 0;
       }
     }
 
@@ -153,8 +142,8 @@ export function updatePhysics(world: SnowWorldState, dt: number): void {
       b.restTime = 0;
     }
 
-    // Remove balls that fly far off-screen horizontally
-    if (b.x < -80 || b.x > viewportWidth + 80 || b.y > viewportHeight + 120) {
+    // Remove balls that fly off-screen (left, right, or below the bottom)
+    if (b.x < -80 || b.x > viewportWidth + 80 || b.y - b.radius > viewportHeight + 20) {
       balls.splice(i, 1);
       continue;
     }
@@ -267,75 +256,73 @@ function handleBallToBallCollisions(world: SnowWorldState, ball: SnowBall): void
 }
 
 /**
- * Detect any vertical chain of 3 settled snowballs where each is smaller than the one below.
+ * Detect any vertical pair of settled snowballs where a smaller ball sits on top of a bigger ball.
  */
 function checkAndBuildSnowmen(world: SnowWorldState, box: BoxRect): void {
   const { balls, snowmen, particles } = world;
-  if (balls.length < 3) return;
+  if (balls.length < 2) return;
 
-  const candidates = balls.filter((b) => !b.held && b.settled && b.restTime > 0.25);
-  if (candidates.length < 3) return;
+  const candidates = balls.filter((b) => !b.held && b.settled && b.restTime > 0.2);
+  if (candidates.length < 2) return;
 
-  // Build lookup by id
   const byId = new Map<number, SnowBall>();
   for (const b of balls) byId.set(b.id, b);
 
-  // Also check geometric stacking in case player gently placed balls straight on top
-  const parentMap = new Map<number, number>();
+  // Check for a smaller upper ball resting on top of a larger lower ball
   for (const upper of candidates) {
+    let lower: SnowBall | undefined;
+
     if (upper.stackedOnId !== null) {
-      const lower = byId.get(upper.stackedOnId);
-      if (lower && !lower.held && upper.radius < lower.radius * 0.96) {
-        parentMap.set(upper.id, lower.id);
-        continue;
+      const candidate = byId.get(upper.stackedOnId);
+      if (candidate && !candidate.held && candidate.settled && upper.radius < candidate.radius * 0.96) {
+        lower = candidate;
       }
     }
-    // Geometric fallback check
-    for (const lower of candidates) {
-      if (lower.id === upper.id) continue;
-      if (upper.radius >= lower.radius * 0.96) continue;
-      const dx = Math.abs(upper.x - lower.x);
-      const dy = lower.y - upper.y; // positive if upper is above lower
-      const expectedDy = lower.radius + upper.radius;
-      if (dx <= Math.max(10, lower.radius * 0.8) && dy > expectedDy * 0.55 && dy < expectedDy * 1.18) {
-        parentMap.set(upper.id, lower.id);
-        break;
+
+    // Geometric fallback check in case the ball was placed gently straight on top
+    if (!lower) {
+      for (const candidate of candidates) {
+        if (candidate.id === upper.id) continue;
+        if (upper.radius >= candidate.radius * 0.96) continue;
+        const dx = Math.abs(upper.x - candidate.x);
+        const dy = candidate.y - upper.y; // positive if upper is above candidate
+        const expectedDy = candidate.radius + upper.radius;
+        if (
+          dx <= Math.max(10, candidate.radius * 0.85) &&
+          dy > expectedDy * 0.5 &&
+          dy < expectedDy * 1.22
+        ) {
+          lower = candidate;
+          break;
+        }
       }
     }
-  }
 
-  // Find a 3-ball chain: top -> mid -> bottom
-  for (const top of candidates) {
-    const midId = parentMap.get(top.id);
-    if (midId === undefined) continue;
-    const mid = byId.get(midId);
-    if (!mid) continue;
-    const bottomId = parentMap.get(mid.id);
-    if (bottomId === undefined) continue;
-    const bottom = byId.get(bottomId);
-    if (!bottom) continue;
+    if (!lower) continue;
 
-    // Ensure bottom is near the prompt box ledge (or clamp onto ledge so snowman stands naturally)
-    if (bottom.x < box.x + 14 || bottom.x > box.x + box.width - 14) continue;
-    if (bottom.y > box.y + 40) continue;
+    // Ensure the bottom ball is resting near the prompt box ledge
+    if (lower.x < box.x + 14 || lower.x > box.x + box.width - 14) continue;
+    if (lower.y > box.y + 40) continue;
 
-    // Convert radii to charming snowman proportions while preserving relative player sizes
-    const r0 = Math.max(10, Math.min(18, bottom.radius));
-    const r1 = Math.max(7.2, Math.min(r0 * 0.82, mid.radius));
-    const r2 = Math.max(5.2, Math.min(r1 * 0.82, top.radius));
+    // Derive cozy 3-tier snowman proportions from the big base and smaller top snowball
+    const r0 = Math.max(10.5, Math.min(18.5, lower.radius));
+    const r2 = Math.max(5.5, Math.min(r0 * 0.68, upper.radius));
+    const r1 = (r0 + r2) * 0.5;
 
-    const relX = Math.max(22, Math.min(box.width - 22, bottom.x - box.x));
-    const facing: -1 | 1 = bottom.x < box.x + box.width * 0.5 ? 1 : -1;
+    const relX = Math.max(22, Math.min(box.width - 22, lower.x - box.x));
+    const facing: -1 | 1 = lower.x < box.x + box.width * 0.5 ? 1 : -1;
 
     const newSnowman = createSnowmanFromStack(world.nextSnowmanId++, relX, [r0, r1, r2], facing);
+    // Happy little greeting wobble when born
+    newSnowman.tiltVel = facing * 1.65;
     snowmen.push(newSnowman);
 
-    // Subtle celebratory sparkle & snow puff
-    spawnSplashParticles(particles, bottom.x, mid.y, 14, 0.9, 'sparkle');
-    spawnSplashParticles(particles, bottom.x, top.y, 10, 0.7, 'splash');
+    // Celebratory sparkle & soft snow puff
+    spawnSplashParticles(particles, lower.x, upper.y, 14, 0.9, 'sparkle');
+    spawnSplashParticles(particles, lower.x, lower.y - r0 * 0.6, 10, 0.7, 'splash');
 
-    // Remove the 3 consumed balls
-    const removeIds = new Set([bottom.id, mid.id, top.id]);
+    // Remove the 2 consumed balls
+    const removeIds = new Set([lower.id, upper.id]);
     for (let i = balls.length - 1; i >= 0; i--) {
       if (removeIds.has(balls[i].id)) {
         balls.splice(i, 1);
