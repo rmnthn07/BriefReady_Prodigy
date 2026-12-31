@@ -2,15 +2,32 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getAuthenticatedBuilder } from '@/lib/auth/session';
 import { getSupabaseAdmin, getWorkspaceProjectBundle } from '@/lib/db';
+import { parseJsonBody, safeLogError } from '@/lib/security/http';
 
 export const runtime = 'nodejs';
-const SaveInput = z.object({ projectId: z.string().uuid(), requirementId: z.string().uuid(), text: z.string().trim().min(5).max(500), context: z.string().max(1000).optional().default(''), answerType: z.enum(['text','single_choice','multi_choice']), options: z.array(z.string().trim().min(1).max(120)).max(12).default([]), isRequired: z.boolean(), priority: z.enum(['high','medium','low']), source: z.enum(['ai','manual']), builderIntent: z.string().max(500).nullable().optional() });
+const SaveInput = z
+  .object({
+    projectId: z.string().uuid(),
+    requirementId: z.string().uuid(),
+    text: z.string().trim().min(5).max(500),
+    context: z.string().max(1000).optional().default(''),
+    answerType: z.enum(['text', 'single_choice', 'multi_choice']),
+    options: z.array(z.string().trim().min(1).max(120)).max(12).default([]),
+    isRequired: z.boolean(),
+    priority: z.enum(['high', 'medium', 'low']),
+    source: z.enum(['ai', 'manual']),
+    builderIntent: z.string().max(500).nullable().optional(),
+  })
+  .strict();
 export async function POST(request: NextRequest) {
   try {
     const builder = await getAuthenticatedBuilder();
     if (!builder) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    const parsed = SaveInput.safeParse(await request.json().catch(() => null));
-    if (!parsed.success) return NextResponse.json({ error: 'Check the question details and try again.' }, { status: 400 });
+    const parsed = await parseJsonBody(request, SaveInput, {
+      maxBytes: 16 * 1024,
+      invalidMessage: 'Check the question details and try again.',
+    });
+    if (!parsed.ok) return parsed.response;
     const bundle = await getWorkspaceProjectBundle(parsed.data.projectId, builder.id);
     if (!bundle || !bundle.requirements.some((r) => r.id === parsed.data.requirementId)) return NextResponse.json({ error: 'Requirement not found.' }, { status: 404 });
     const result = await getSupabaseAdmin().rpc('save_builder_question', {
@@ -25,7 +42,7 @@ export async function POST(request: NextRequest) {
     }
     return NextResponse.json(result.data);
   } catch (error) {
-    console.error('POST /api/questions error:', error);
+    safeLogError('POST /api/questions', error);
     return NextResponse.json({ error: 'Unable to save this question.' }, { status: 500 });
   }
 }

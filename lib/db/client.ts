@@ -53,9 +53,7 @@ export function getSupabaseAdmin(): SupabaseClient {
     },
   });
 
-  if (process.env.NODE_ENV !== 'production') {
-    globalForSupabase.__briefReadySupabase = client;
-  }
+  globalForSupabase.__briefReadySupabase = client;
 
   return client;
 }

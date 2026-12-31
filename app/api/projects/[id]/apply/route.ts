@@ -6,6 +6,7 @@ import {
   getWorkspaceProjectBundle,
   type RequirementRow,
 } from '@/lib/db';
+import { parseJsonBody, safeLogError } from '@/lib/security/http';
 
 export const runtime = 'nodejs';
 
@@ -16,6 +17,7 @@ const BodySchema = z
   .object({
     roundId: z.string().uuid().optional(),
   })
+  .strict()
   .optional();
 
 export async function POST(
@@ -38,9 +40,12 @@ export async function POST(
       return NextResponse.json({ error: 'Project not found.' }, { status: 404 });
     }
 
-    const rawBody = await request.json().catch(() => undefined);
-    const parsed = BodySchema.safeParse(rawBody);
-    const requestedRoundId = parsed.success ? parsed.data?.roundId : undefined;
+    const bodyResult = await parseJsonBody(request, BodySchema, {
+      maxBytes: 4 * 1024,
+      invalidMessage: 'Invalid request payload.',
+    });
+    if (!bodyResult.ok) return bodyResult.response;
+    const requestedRoundId = bodyResult.data?.roundId;
 
     const targetRound = requestedRoundId
       ? bundle.questionRounds.find((r) => r.id === requestedRoundId)
@@ -101,7 +106,7 @@ export async function POST(
       requirements,
     });
   } catch (error) {
-    console.error('POST /api/projects/[id]/apply error:', error);
+    safeLogError('POST /api/projects/[id]/apply', error);
     return NextResponse.json(
       { error: 'Unable to apply changes.' },
       { status: 500 }

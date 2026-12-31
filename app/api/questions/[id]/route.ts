@@ -2,16 +2,33 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getAuthenticatedBuilder } from '@/lib/auth/session';
 import { getSupabaseAdmin, getWorkspaceProjectBundle } from '@/lib/db';
+import { parseJsonBody, safeLogError } from '@/lib/security/http';
 
 export const runtime = 'nodejs';
-const PatchInput = z.object({ text: z.string().trim().min(5).max(500), context: z.string().max(1000).nullable(), answerType: z.enum(['text','single_choice','multi_choice']), options: z.array(z.string().trim().min(1).max(120)).max(12), isRequired: z.boolean(), priority: z.enum(['high','medium','low']), position: z.number().int().min(0).optional() });
+const QuestionIdSchema = z.string().uuid();
+const PatchInput = z
+  .object({
+    text: z.string().trim().min(5).max(500),
+    context: z.string().max(1000).nullable(),
+    answerType: z.enum(['text', 'single_choice', 'multi_choice']),
+    options: z.array(z.string().trim().min(1).max(120)).max(12),
+    isRequired: z.boolean(),
+    priority: z.enum(['high', 'medium', 'low']),
+    position: z.number().int().min(0).max(500).optional(),
+  })
+  .strict();
 export async function PATCH(request: NextRequest, context: { params: Promise<{ id: string }> }) {
   try {
     const builder = await getAuthenticatedBuilder();
     if (!builder) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    const { id } = await context.params;
-    const input = PatchInput.safeParse(await request.json().catch(() => null));
-    if (!input.success) return NextResponse.json({ error: 'Check the question details and try again.' }, { status: 400 });
+    const idResult = QuestionIdSchema.safeParse((await context.params).id);
+    if (!idResult.success) return NextResponse.json({ error: 'Question not found.' }, { status: 404 });
+    const id = idResult.data;
+    const input = await parseJsonBody(request, PatchInput, {
+      maxBytes: 16 * 1024,
+      invalidMessage: 'Check the question details and try again.',
+    });
+    if (!input.ok) return input.response;
     const db = getSupabaseAdmin();
     const existing = await db.from('questions').select('project_id, round_id').eq('id', id).maybeSingle();
     if (!existing.data) return NextResponse.json({ error: 'Question not found.' }, { status: 404 });
@@ -23,7 +40,7 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
     if (updated.error) throw updated.error;
     return NextResponse.json({ question: updated.data });
   } catch (error) {
-    console.error('PATCH /api/questions/[id] error:', error);
+    safeLogError('PATCH /api/questions/[id]', error);
     return NextResponse.json({ error: 'Unable to update this question.' }, { status: 500 });
   }
 }
@@ -31,7 +48,9 @@ export async function DELETE(_request: NextRequest, context: { params: Promise<{
   try {
     const builder = await getAuthenticatedBuilder();
     if (!builder) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    const { id } = await context.params;
+    const idResult = QuestionIdSchema.safeParse((await context.params).id);
+    if (!idResult.success) return NextResponse.json({ error: 'Question not found.' }, { status: 404 });
+    const id = idResult.data;
     const db = getSupabaseAdmin();
     const existing = await db.from('questions').select('project_id, round_id').eq('id', id).maybeSingle();
     if (!existing.data) return NextResponse.json({ error: 'Question not found.' }, { status: 404 });
@@ -43,7 +62,7 @@ export async function DELETE(_request: NextRequest, context: { params: Promise<{
     if (deleted.error) throw deleted.error;
     return NextResponse.json({ ok: true });
   } catch (error) {
-    console.error('DELETE /api/questions/[id] error:', error);
+    safeLogError('DELETE /api/questions/[id]', error);
     return NextResponse.json({ error: 'Unable to delete this question.' }, { status: 500 });
   }
 }

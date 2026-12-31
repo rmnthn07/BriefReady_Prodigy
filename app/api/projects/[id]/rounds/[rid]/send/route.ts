@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAuthenticatedBuilder } from '@/lib/auth/session';
 import { getOwnedProject, getSupabaseAdmin, logProjectEvent } from '@/lib/db';
+import { safeLogError } from '@/lib/security/http';
 
 export const runtime = 'nodejs';
 
@@ -128,7 +129,7 @@ export async function POST(
       projectStatus: 'clarifying',
     });
   } catch (error) {
-    console.error('POST /api/projects/[id]/rounds/[rid]/send error:', error);
+    safeLogError('POST /api/projects/[id]/rounds/[rid]/send', error);
     return NextResponse.json(
       { error: 'Unable to send this round.' },
       { status: 500 }

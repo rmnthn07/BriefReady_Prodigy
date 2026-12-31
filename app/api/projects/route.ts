@@ -51,7 +51,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({ projects });
   } catch (err) {
-    console.error('GET /api/projects error:', err);
+    safeLogError('GET /api/projects', err);
     return NextResponse.json(
       { error: 'Unable to load projects.' },
       { status: 500 }

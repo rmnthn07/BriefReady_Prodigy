@@ -1,3 +1,4 @@
+import 'server-only';
 import { assertOk, getSupabaseAdmin, unwrap, unwrapNullable } from '../client';
 import type {
   AnswerType,
@@ -5,7 +6,6 @@ import type {
   QuestionRow,
   QuestionSource,
   ResponseRow,
-  ShareLinkKind,
   ShareLinkRow,
 } from '../types';
 
@@ -134,34 +134,6 @@ export async function deleteQuestion(
     .eq('project_id', projectId);
 
   assertOk(result, 'deleteQuestion');
-}
-
-/**
- * Creates a token-based share link storing only the SHA-256 hash of the random token.
- */
-export async function createShareLink(input: {
-  projectId: string;
-  tokenHash: string;
-  kind: ShareLinkKind;
-  round?: number;
-  questionIds?: string[];
-  expiresAt?: string | null;
-}): Promise<ShareLinkRow> {
-  const db = getSupabaseAdmin();
-  const result = await db
-    .from('share_links')
-    .insert({
-      project_id: input.projectId,
-      token_hash: input.tokenHash,
-      kind: input.kind,
-      round: input.round ?? 1,
-      question_ids: input.questionIds ?? [],
-      expires_at: input.expiresAt ?? null,
-    })
-    .select('*')
-    .single();
-
-  return unwrap<ShareLinkRow>(result, 'createShareLink');
 }
 
 /**

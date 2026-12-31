@@ -9,6 +9,7 @@ import {
   getRequirementById,
   updateRequirement,
 } from '@/lib/db';
+import { parseJsonBody, safeLogError } from '@/lib/security/http';
 
 export const runtime = 'nodejs';
 
@@ -44,11 +45,11 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     const idResult = requirementIdSchema.safeParse((await context.params).id);
     if (!idResult.success) return NextResponse.json({ error: 'Requirement not found.' }, { status: 404 });
 
-    const body = await request.json().catch(() => null);
-    const bodyResult = patchSchema.safeParse(body);
-    if (!bodyResult.success) {
-      return NextResponse.json({ error: 'Check the requirement details and try again.' }, { status: 400 });
-    }
+    const bodyResult = await parseJsonBody(request, patchSchema, {
+      maxBytes: 16 * 1024,
+      invalidMessage: 'Check the requirement details and try again.',
+    });
+    if (!bodyResult.ok) return bodyResult.response;
 
     const requirement = await getOwnedRequirement(idResult.data, builder.id);
     if (!requirement) return NextResponse.json({ error: 'Requirement not found.' }, { status: 404 });
@@ -78,7 +79,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     if (!updated) return NextResponse.json({ error: 'Requirement not found.' }, { status: 404 });
     return NextResponse.json({ requirement: updated });
   } catch (err) {
-    console.error('PATCH /api/requirements/[id] error:', err);
+    safeLogError('PATCH /api/requirements/[id]', err);
     return NextResponse.json({ error: 'Unable to save this requirement. Try again.' }, { status: 500 });
   }
 }
@@ -116,7 +117,7 @@ export async function DELETE(_request: NextRequest, context: RouteContext) {
 
     return NextResponse.json({ deleted: true });
   } catch (err) {
-    console.error('DELETE /api/requirements/[id] error:', err);
+    safeLogError('DELETE /api/requirements/[id]', err);
     return NextResponse.json({ error: 'Unable to delete this requirement. Try again.' }, { status: 500 });
   }
 }

@@ -73,13 +73,24 @@ export async function middleware(request: NextRequest) {
   // Never trust a client-supplied workspace hash header
   requestHeaders.delete(WORKSPACE_HASH_HEADER);
 
+  const isPrivatePath =
+    pathname.startsWith('/api/') ||
+    pathname.startsWith('/c/') ||
+    pathname.startsWith('/projects') ||
+    pathname.startsWith('/dashboard') ||
+    pathname.startsWith('/clients') ||
+    pathname.startsWith('/insights') ||
+    pathname.startsWith('/requirements') ||
+    pathname.startsWith('/approvals') ||
+    pathname.startsWith('/settings') ||
+    pathname.startsWith('/help');
+
   if (isPublicClientRoute) {
     const res = NextResponse.next({
       request: { headers: requestHeaders },
     });
-    if (!pathname.startsWith('/api/')) {
-      res.headers.set('X-Robots-Tag', 'noindex, nofollow');
-    }
+    res.headers.set('X-Robots-Tag', 'noindex, nofollow');
+    res.headers.set('Cache-Control', 'private, no-store, max-age=0');
     return res;
   }
 
@@ -103,8 +114,9 @@ export async function middleware(request: NextRequest) {
     maxAge: WORKSPACE_COOKIE_MAX_AGE,
   });
 
-  if (!pathname.startsWith('/api/')) {
-    res.headers.set('X-Robots-Tag', 'noindex, nofollow');
+  res.headers.set('X-Robots-Tag', 'noindex, nofollow');
+  if (isPrivatePath) {
+    res.headers.set('Cache-Control', 'private, no-store, max-age=0');
   }
 
   return res;

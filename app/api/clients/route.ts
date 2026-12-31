@@ -3,9 +3,11 @@ import { z } from 'zod';
 import {
   getAuthenticatedBuilder,
   getOrCreateWorkspaceBuilder,
+  getWorkspaceTokenHash,
 } from '@/lib/auth/session';
 import { createClient, DbError, listBuilderClients } from '@/lib/db';
 import { parseJsonBody, safeLogError } from '@/lib/security/http';
+import { checkRateLimit, getClientIp } from '@/lib/security/rateLimit';
 
 export const runtime = 'nodejs';
 
@@ -45,7 +47,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({ clients });
   } catch (err) {
-    console.error('GET /api/clients error:', err);
+    safeLogError('GET /api/clients', err);
     return NextResponse.json(
       { error: 'Unable to load clients.' },
       { status: 500 }
@@ -55,6 +57,36 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
+    const tokenHash = await getWorkspaceTokenHash();
+    if (!tokenHash) {
+      return NextResponse.json(
+        { error: 'Workspace cookie is missing.' },
+        { status: 400 }
+      );
+    }
+
+    const clientIp = getClientIp(request);
+    const [wsAllowed, ipAllowed] = await Promise.all([
+      checkRateLimit({
+        scope: 'client_create:ws',
+        identifier: tokenHash,
+        maxRequests: 30,
+        windowSeconds: 3600,
+      }),
+      checkRateLimit({
+        scope: 'client_create:ip',
+        identifier: clientIp,
+        maxRequests: 40,
+        windowSeconds: 3600,
+      }),
+    ]);
+    if (!wsAllowed || !ipAllowed) {
+      return NextResponse.json(
+        { error: 'Too many clients created recently. Please try again later.' },
+        { status: 429 }
+      );
+    }
+
     const builder = await getOrCreateWorkspaceBuilder();
     if (!builder) {
       return NextResponse.json(

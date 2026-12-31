@@ -1,13 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAuthenticatedBuilder } from '@/lib/auth/session';
 import { checkRateLimit, getClientIp } from '@/lib/security/rateLimit';
+import { safeLogError } from '@/lib/security/http';
 import {
   getSupabaseAdmin,
   getWorkspaceProjectBundle,
   logProjectEvent,
   type FinalBriefRow,
 } from '@/lib/db';
-import { AiValidationError, generateJson } from '@/lib/ai/generateJson';
+import { AiValidationError, UpstreamAiError, generateJson } from '@/lib/ai/generateJson';
 import {
   buildFinaliseWordingPrompt,
   FINALISE_WORDING_JSON_SCHEMA,
@@ -152,6 +153,30 @@ export async function POST(
 
     return NextResponse.json({ brief, warnings }, { status: 201 });
   } catch (error) {
+    if (error instanceof UpstreamAiError) {
+      if (error.statusCode === 429) {
+        return NextResponse.json(
+          { error: 'AI is busy right now. Please wait a moment and try again.' },
+          { status: 429 }
+        );
+      }
+      if (error.statusCode === 503) {
+        return NextResponse.json(
+          { error: 'AI service is temporarily unavailable. Please try again.' },
+          { status: 503 }
+        );
+      }
+      if (error.statusCode === 504) {
+        return NextResponse.json(
+          { error: 'The AI request timed out. Please try again.' },
+          { status: 504 }
+        );
+      }
+      return NextResponse.json(
+        { error: 'Upstream AI request failed. Please try again.' },
+        { status: 502 }
+      );
+    }
     if (error instanceof AiValidationError) {
       return NextResponse.json(
         {
@@ -161,7 +186,7 @@ export async function POST(
         { status: 502 }
       );
     }
-    console.error('POST /api/projects/[id]/finalise-wording error:', error);
+    safeLogError('POST /api/projects/[id]/finalise-wording', error);
     return NextResponse.json(
       { error: 'Unable to create draft brief.' },
       { status: 500 }

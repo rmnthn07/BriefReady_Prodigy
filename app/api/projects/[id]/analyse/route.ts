@@ -1,12 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAuthenticatedBuilder } from '@/lib/auth/session';
 import { checkRateLimit, getClientIp } from '@/lib/security/rateLimit';
+import { safeLogError } from '@/lib/security/http';
 import {
   getSupabaseAdmin,
   getWorkspaceProjectBundle,
   type RequirementRow,
 } from '@/lib/db';
-import { AiValidationError, generateJson } from '@/lib/ai/generateJson';
+import { AiValidationError, UpstreamAiError, generateJson } from '@/lib/ai/generateJson';
 import {
   ANALYSE_JSON_SCHEMA,
   AnalyseOutputSchema,
@@ -108,7 +109,7 @@ export async function POST(
           { status: 404 }
         );
       }
-      console.error('POST /api/projects/[id]/analyse save error:', rpcRes.error);
+      safeLogError('POST /api/projects/[id]/analyse:save', rpcRes.error);
       return NextResponse.json(
         { error: 'Could not save the analysis. Nothing was changed.' },
         { status: 500 }
@@ -125,6 +126,30 @@ export async function POST(
       warnings: verified.warnings,
     });
   } catch (err) {
+    if (err instanceof UpstreamAiError) {
+      if (err.statusCode === 429) {
+        return NextResponse.json(
+          { error: 'AI is busy right now. Please wait a moment and try again.' },
+          { status: 429 }
+        );
+      }
+      if (err.statusCode === 503) {
+        return NextResponse.json(
+          { error: 'AI service is temporarily unavailable. Please try again.' },
+          { status: 503 }
+        );
+      }
+      if (err.statusCode === 504) {
+        return NextResponse.json(
+          { error: 'The AI request timed out. Please try again.' },
+          { status: 504 }
+        );
+      }
+      return NextResponse.json(
+        { error: 'Upstream AI request failed. Please try again.' },
+        { status: 502 }
+      );
+    }
     if (err instanceof AiValidationError) {
       return NextResponse.json(
         {
@@ -134,7 +159,7 @@ export async function POST(
         { status: 502 }
       );
     }
-    console.error('POST /api/projects/[id]/analyse error:', err);
+    safeLogError('POST /api/projects/[id]/analyse', err);
     return NextResponse.json(
       { error: 'Unable to analyse request right now. Nothing was saved.' },
       { status: 500 }

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getAuthenticatedBuilder } from '@/lib/auth/session';
 import { markBuilderNotificationsSeen } from '@/lib/db';
+import { safeLogError } from '@/lib/security/http';
 
 export const runtime = 'nodejs';
 
@@ -14,7 +15,7 @@ export async function POST() {
     await markBuilderNotificationsSeen(builder.id);
     return NextResponse.json({ ok: true });
   } catch (err) {
-    console.error('POST /api/notifications/seen error:', err);
+    safeLogError('POST /api/notifications/seen', err);
     return NextResponse.json(
       { error: 'Unable to update notifications.' },
       { status: 500 }

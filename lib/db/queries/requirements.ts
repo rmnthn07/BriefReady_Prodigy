@@ -1,3 +1,4 @@
+import 'server-only';
 import { assertOk, DbError, getSupabaseAdmin, unwrap, unwrapNullable } from '../client';
 import type {
   EvidenceSource,

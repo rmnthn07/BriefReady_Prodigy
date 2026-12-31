@@ -50,7 +50,7 @@ export async function GET(
 
     return NextResponse.json(bundle);
   } catch (err) {
-    console.error('GET /api/projects/[id] error:', err);
+    safeLogError('GET /api/projects/[id]', err);
     return NextResponse.json(
       { error: 'Unable to load project.' },
       { status: 500 }

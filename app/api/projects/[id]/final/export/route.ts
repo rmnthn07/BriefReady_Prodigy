@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAuthenticatedBuilder } from '@/lib/auth/session';
 import { getActiveFinalBrief, getOwnedProject, type FinalBriefRow } from '@/lib/db';
+import { safeLogError } from '@/lib/security/http';
 
 export const runtime = 'nodejs';
 
@@ -38,7 +39,9 @@ function escapeHtml(text: string): string {
   return text
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
 export async function GET(
@@ -95,7 +98,11 @@ export async function GET(
 </body>
 </html>`;
       return new NextResponse(html, {
-        headers: { 'Content-Type': 'text/html; charset=utf-8' },
+        headers: {
+          'Content-Type': 'text/html; charset=utf-8',
+          'Cache-Control': 'private, no-store, max-age=0',
+          'X-Robots-Tag': 'noindex, nofollow',
+        },
       });
     }
 
@@ -103,10 +110,12 @@ export async function GET(
       headers: {
         'Content-Type': 'text/markdown; charset=utf-8',
         'Content-Disposition': `attachment; filename="${slug}-v${brief.version}.md"`,
+        'Cache-Control': 'private, no-store, max-age=0',
+        'X-Robots-Tag': 'noindex, nofollow',
       },
     });
   } catch (err) {
-    console.error('GET /api/projects/[id]/final/export error:', err);
+    safeLogError('GET /api/projects/[id]/final/export', err);
     return NextResponse.json(
       { error: 'Unable to export brief.' },
       { status: 500 }

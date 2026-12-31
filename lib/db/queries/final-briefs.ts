@@ -1,3 +1,4 @@
+import 'server-only';
 import { getSupabaseAdmin, unwrap, unwrapNullable } from '../client';
 import type {
   ApprovalActor,

@@ -9,7 +9,8 @@ import {
   type TokenUsage,
 } from "./pipeline";
 
-const AI_FETCH_TIMEOUT_MS = 25_000;
+const AI_FETCH_TIMEOUT_MS = 20_000;
+const AI_TOTAL_BUDGET_MS = 48_000;
 
 export { AiValidationError, UpstreamAiError };
 
@@ -80,10 +81,22 @@ export function toGeminiSchema(schema: Record<string, unknown>): Record<string, 
   return out;
 }
 
+function getRemainingTimeoutMs(deadlineMs: number): number {
+  const remaining = deadlineMs - Date.now();
+  if (remaining < 1_000) {
+    throw new UpstreamAiError("AI request budget exhausted", {
+      statusCode: 504,
+      provider: "ai",
+    });
+  }
+  return Math.min(AI_FETCH_TIMEOUT_MS, remaining);
+}
+
 async function callGemini(
   prompt: PromptPair,
   model: string,
-  settings: ProviderSettings
+  settings: ProviderSettings,
+  deadlineMs: number
 ): Promise<ProviderResponse> {
   const env = getEnv();
   const apiKey = (env.LLM_PROVIDER === "gemini" ? env.LLM_API_KEY : undefined) ?? env.GEMINI_API_KEY;
@@ -119,7 +132,7 @@ async function callGemini(
       "x-goog-api-key": apiKey,
     },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(AI_FETCH_TIMEOUT_MS),
+    signal: AbortSignal.timeout(getRemainingTimeoutMs(deadlineMs)),
   });
 
   if (!res.ok) {
@@ -163,7 +176,8 @@ async function callGemini(
 async function callGroq(
   prompt: PromptPair,
   model: string,
-  settings: ProviderSettings
+  settings: ProviderSettings,
+  deadlineMs: number
 ): Promise<ProviderResponse> {
   const env = getEnv();
   const apiKey = (env.LLM_PROVIDER === "groq" ? env.LLM_API_KEY : undefined) ?? env.GROQ_API_KEY;
@@ -194,7 +208,7 @@ async function callGroq(
       "Content-Type": "application/json",
       Authorization: `Bearer ${apiKey}`,
     },
-    signal: AbortSignal.timeout(AI_FETCH_TIMEOUT_MS),
+    signal: AbortSignal.timeout(getRemainingTimeoutMs(deadlineMs)),
     body: JSON.stringify({
       model,
       temperature: settings.temperature,
@@ -244,7 +258,8 @@ async function callGroq(
 async function callConfiguredProvider(
   prompt: PromptPair,
   _task: string,
-  settings: ProviderSettings
+  settings: ProviderSettings,
+  deadlineMs: number
 ): Promise<ProviderResponse> {
   const env = getEnv();
   const provider = env.LLM_PROVIDER;
@@ -252,17 +267,23 @@ async function callConfiguredProvider(
 
   let response: ProviderResponse;
   if (provider === "groq") {
-    response = await callGroq(prompt, configuredModel || DEFAULT_GROQ_MODEL, settings);
+    response = await callGroq(
+      prompt,
+      configuredModel || DEFAULT_GROQ_MODEL,
+      settings,
+      deadlineMs
+    );
   } else {
     try {
       response = await callGemini(
         prompt,
         configuredModel || DEFAULT_GEMINI_MODEL,
-        settings
+        settings,
+        deadlineMs
       );
     } catch (primaryErr) {
-      if (env.GROQ_API_KEY) {
-        response = await callGroq(prompt, DEFAULT_GROQ_MODEL, settings);
+      if (env.GROQ_API_KEY && deadlineMs - Date.now() >= 2_000) {
+        response = await callGroq(prompt, DEFAULT_GROQ_MODEL, settings, deadlineMs);
       } else {
         throw primaryErr;
       }
@@ -298,9 +319,11 @@ export async function generateJson<T>(
     schemaName: options.task,
   };
 
+  const deadlineMs = Date.now() + AI_TOTAL_BUDGET_MS;
+
   return runJsonPipeline(prompt, zodSchema, {
     task: options.task,
     semanticValidate: options.semanticValidate,
-    callModel: (p) => callConfiguredProvider(p, options.task, settings),
+    callModel: (p) => callConfiguredProvider(p, options.task, settings, deadlineMs),
   });
 }

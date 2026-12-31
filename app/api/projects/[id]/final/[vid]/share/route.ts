@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getAuthenticatedBuilder } from '@/lib/auth/session';
 import { getOwnedProject, getSupabaseAdmin } from '@/lib/db';
+import { parseJsonBody, safeLogError } from '@/lib/security/http';
 
 export const runtime = 'nodejs';
 
@@ -12,6 +13,7 @@ const ShareBodySchema = z
   .object({
     noteToClient: z.string().trim().max(2000).nullable().optional(),
   })
+  .strict()
   .optional();
 
 export async function POST(
@@ -47,12 +49,12 @@ export async function POST(
       return NextResponse.json({ error: 'Brief version not found.' }, { status: 404 });
     }
 
-    const parsed = ShareBodySchema.safeParse(
-      await request.json().catch(() => undefined)
-    );
-    const noteToClient = parsed.success
-      ? parsed.data?.noteToClient ?? null
-      : null;
+    const parsed = await parseJsonBody(request, ShareBodySchema, {
+      maxBytes: 8 * 1024,
+      invalidMessage: 'Invalid request payload.',
+    });
+    if (!parsed.ok) return parsed.response;
+    const noteToClient = parsed.data?.noteToClient ?? null;
 
     const rpcRes = await db.rpc('share_draft', {
       p_version_id: vid,
@@ -72,7 +74,7 @@ export async function POST(
 
     return NextResponse.json({ brief: rpcRes.data });
   } catch (error) {
-    console.error('POST /api/projects/[id]/final/[vid]/share error:', error);
+    safeLogError('POST /api/projects/[id]/final/[vid]/share', error);
     return NextResponse.json(
       { error: 'Unable to share draft with client.' },
       { status: 500 }

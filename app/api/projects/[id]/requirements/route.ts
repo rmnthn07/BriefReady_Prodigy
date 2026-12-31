@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getAuthenticatedBuilder } from '@/lib/auth/session';
 import { createManualRequirementWithNextKey, getProjectById } from '@/lib/db';
+import { parseJsonBody, safeLogError } from '@/lib/security/http';
 
 export const runtime = 'nodejs';
 
@@ -23,11 +24,11 @@ export async function POST(
     const idResult = projectIdSchema.safeParse((await context.params).id);
     if (!idResult.success) return NextResponse.json({ error: 'Project not found.' }, { status: 404 });
 
-    const body = await request.json().catch(() => null);
-    const bodyResult = createSchema.safeParse(body);
-    if (!bodyResult.success) {
-      return NextResponse.json({ error: 'Add a description, kind and category.' }, { status: 400 });
-    }
+    const bodyResult = await parseJsonBody(request, createSchema, {
+      maxBytes: 8 * 1024,
+      invalidMessage: 'Add a description, kind and category.',
+    });
+    if (!bodyResult.ok) return bodyResult.response;
 
     const project = await getProjectById(idResult.data, builder.id);
     if (!project) return NextResponse.json({ error: 'Project not found.' }, { status: 404 });
@@ -38,7 +39,7 @@ export async function POST(
     });
     return NextResponse.json({ requirement }, { status: 201 });
   } catch (err) {
-    console.error('POST /api/projects/[id]/requirements error:', err);
+    safeLogError('POST /api/projects/[id]/requirements', err);
     return NextResponse.json({ error: 'Unable to add this requirement. Try again.' }, { status: 500 });
   }
 }

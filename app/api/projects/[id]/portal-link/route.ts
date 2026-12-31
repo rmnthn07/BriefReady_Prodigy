@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getAuthenticatedBuilder } from '@/lib/auth/session';
-import { getAppBaseUrl } from '@/lib/security/http';
+import { getAppBaseUrl, parseJsonBody, safeLogError } from '@/lib/security/http';
+import { checkRateLimit, getClientIp } from '@/lib/security/rateLimit';
 import { getOwnedProject, getSupabaseAdmin } from '@/lib/db';
 import { handlePortalLinkRequest } from '@/lib/tokens/portalLink';
 
@@ -14,6 +15,7 @@ const BodySchema = z
   .object({
     rotate: z.boolean().optional(),
   })
+  .strict()
   .optional();
 
 export async function POST(
@@ -36,9 +38,34 @@ export async function POST(
       return NextResponse.json({ error: 'Project not found.' }, { status: 404 });
     }
 
-    const rawBody = await request.json().catch(() => undefined);
-    const parsed = BodySchema.safeParse(rawBody);
-    const rotate = parsed.success ? Boolean(parsed.data?.rotate) : false;
+    const clientIp = getClientIp(request);
+    const [wsAllowed, ipAllowed] = await Promise.all([
+      checkRateLimit({
+        scope: 'portal_link:ws',
+        identifier: builder.id,
+        maxRequests: 20,
+        windowSeconds: 3600,
+      }),
+      checkRateLimit({
+        scope: 'portal_link:ip',
+        identifier: clientIp,
+        maxRequests: 40,
+        windowSeconds: 3600,
+      }),
+    ]);
+    if (!wsAllowed || !ipAllowed) {
+      return NextResponse.json(
+        { error: 'Too many portal link requests. Please try again later.' },
+        { status: 429 }
+      );
+    }
+
+    const bodyResult = await parseJsonBody(request, BodySchema, {
+      maxBytes: 4 * 1024,
+      invalidMessage: 'Invalid request payload.',
+    });
+    if (!bodyResult.ok) return bodyResult.response;
+    const rotate = Boolean(bodyResult.data?.rotate);
 
     const db = getSupabaseAdmin();
     const result = await handlePortalLinkRequest(
@@ -91,7 +118,7 @@ export async function POST(
 
     return NextResponse.json(result.body, { status: result.status });
   } catch (error) {
-    console.error('POST /api/projects/[id]/portal-link error:', error);
+    safeLogError('POST /api/projects/[id]/portal-link', error);
     return NextResponse.json(
       { error: 'Unable to create the client portal link.' },
       { status: 500 }

@@ -1,3 +1,4 @@
+import 'server-only';
 import { assertOk, getSupabaseAdmin, unwrap, unwrapNullable } from '../client';
 import type { PublicBuilder } from '../types';
 

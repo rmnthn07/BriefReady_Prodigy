@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAuthenticatedBuilder } from '@/lib/auth/session';
 import { getOwnedProject, getSupabaseAdmin } from '@/lib/db';
+import { safeLogError } from '@/lib/security/http';
 
 export const runtime = 'nodejs';
 
@@ -69,7 +70,7 @@ export async function POST(
 
     return NextResponse.json({ brief: rpcRes.data }, { status: 201 });
   } catch (error) {
-    console.error('POST /api/projects/[id]/final/[vid]/reopen error:', error);
+    safeLogError('POST /api/projects/[id]/final/[vid]/reopen', error);
     return NextResponse.json(
       { error: 'Unable to reopen this brief.' },
       { status: 500 }

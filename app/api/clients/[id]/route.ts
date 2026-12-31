@@ -51,7 +51,7 @@ export async function GET(
 
     return NextResponse.json({ client, projects });
   } catch (err) {
-    console.error('GET /api/clients/[id] error:', err);
+    safeLogError('GET /api/clients/[id]', err);
     return NextResponse.json(
       { error: 'Unable to load client details.' },
       { status: 500 }

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getAuthenticatedBuilder } from '@/lib/auth/session';
 import { getOwnedProject, getSupabaseAdmin } from '@/lib/db';
+import { parseJsonBody, safeLogError } from '@/lib/security/http';
 
 export const runtime = 'nodejs';
 
@@ -9,12 +10,12 @@ const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const PatchProposalSchema = z.discriminatedUnion('action', [
-  z.object({ action: z.literal('accept') }),
-  z.object({ action: z.literal('reject') }),
+  z.object({ action: z.literal('accept') }).strict(),
+  z.object({ action: z.literal('reject') }).strict(),
   z.object({
     action: z.literal('edit_accept'),
     finalText: z.string().trim().min(1).max(2000),
-  }),
+  }).strict(),
 ]);
 
 export async function PATCH(
@@ -32,15 +33,11 @@ export async function PATCH(
       return NextResponse.json({ error: 'Proposal not found.' }, { status: 404 });
     }
 
-    const parsed = PatchProposalSchema.safeParse(
-      await request.json().catch(() => null)
-    );
-    if (!parsed.success) {
-      return NextResponse.json(
-        { error: 'Check the proposal action and try again.' },
-        { status: 400 }
-      );
-    }
+    const parsed = await parseJsonBody(request, PatchProposalSchema, {
+      maxBytes: 16 * 1024,
+      invalidMessage: 'Check the proposal action and try again.',
+    });
+    if (!parsed.ok) return parsed.response;
 
     const db = getSupabaseAdmin();
     const existingRes = await db
@@ -89,7 +86,7 @@ export async function PATCH(
 
     return NextResponse.json({ proposal: updatedRes.data });
   } catch (error) {
-    console.error('PATCH /api/proposals/[id] error:', error);
+    safeLogError('PATCH /api/proposals/[id]', error);
     return NextResponse.json(
       { error: 'Unable to update this proposal.' },
       { status: 500 }
